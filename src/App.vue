@@ -12,6 +12,7 @@ import LandingView from "./components/LandingView.vue";
 import ProblemPage from "./components/ProblemPage.vue";
 import ResultsView from "./components/ResultsView.vue";
 import SensitivityView from "./components/SensitivityView.vue";
+import { DOCUMENTATION_URL } from "./docs.js";
 import { Engine } from "./engine.js";
 import { createStore, linkedProblem, problemLink, VIEWS } from "./store.js";
 // the lockup and the mark of sbmlsim-core, light and dark (src/assets/brand/, copies of
@@ -117,6 +118,10 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
         </span>
       </div>
       <div class="top-actions">
+        <a class="button quiet small" :href="DOCUMENTATION_URL" target="_blank" rel="noopener" title="The documentation of the dashboard (a new tab)"
+          data-testid="documentation">
+          <Icon name="book" /><span class="hide-narrow">Documentation</span>
+        </a>
         <button v-if="state.problem" class="button quiet small" type="button" :disabled="state.busy !== null"
           :aria-pressed="state.view === 'open'" title="Open an example, a benchmark problem or your own" @click="state.view = 'open'">
           <Icon name="folder" /><span class="hide-narrow">Open another</span>

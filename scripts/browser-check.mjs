@@ -49,6 +49,13 @@ const TEXTS_CUT = `[...document.querySelectorAll("[data-plot=cost] svg.sbmlsim-f
  * top, the middle and the end of the page, and the page ends above it. */
 const FOOTER_PINNED = `(() => { const footer = document.querySelector("[data-testid=app-footer]"); const pinned = () => { const box = footer.getBoundingClientRect(); return box.height > 0 && Math.abs(box.bottom - innerHeight) <= 1 && footer.textContent.includes("PEtab dashboard"); }; const ok = [0, 0.5, 1].every((at) => { scrollTo(0, at * (document.documentElement.scrollHeight - innerHeight)); return pinned(); }); const end = document.querySelector("main").getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1; scrollTo(0, 0); return ok && end && document.documentElement.scrollHeight > innerHeight; })()`;
 
+/** The documentation of the dashboard (`src/docs.js`). */
+const DOCUMENTATION_URL = "https://matthiaskoenig.github.io/sbmlsim-core/petab_dashboard/";
+
+/** The links to the documentation in the header, the page which opens a problem and the footer,
+ * each in a new tab, and a header of one row which does not reach out of the window. */
+const DOCUMENTED = `(() => { const links = [...document.querySelectorAll("a")].filter((a) => a.getAttribute("href") === ${JSON.stringify(DOCUMENTATION_URL)}); const places = ["header.top", ".intro", "[data-testid=app-footer]"].map((s) => links.some((a) => a.closest(s))); const top = document.querySelector("header.top"); const actions = top.querySelector(".top-actions").getBoundingClientRect(); return places.every(Boolean) && links.every((a) => a.target === "_blank" && a.rel === "noopener") && top.scrollWidth <= top.clientWidth && actions.right <= innerWidth && actions.height < 40; })()`;
+
 /** The plots whose SVG is drawn narrower than it is shown, its text scaled up. */
 const DRAWN_NARROWER = `[...document.querySelectorAll(".plot")].filter((p) => { const svg = p.querySelector("svg.sbmlsim-figure"); return !svg || Number(svg.getAttribute("width")) < svg.getBoundingClientRect().width - 1; }).map((p) => p.dataset.plot)`;
 
@@ -249,6 +256,8 @@ async function main() {
     await page.send("Page.navigate", { url: `${origin}${BASE}` });
     await until(`${button("Open")}`, "the examples");
     step("the app loads under a sub-path");
+    await until(DOCUMENTED, "the links to the documentation");
+    step("the header, the page which opens a problem and the footer link the documentation");
 
     await click(button("Open"));
     await until(`[...document.querySelectorAll("[role=tab]")].find((t) => t.textContent.includes("Fit") && !t.disabled)`, "the problem to open");
@@ -347,6 +356,9 @@ async function main() {
     step("the plots fit a narrow screen");
     await until(FOOTER_PINNED, "the footer pinned to the bottom of a narrow screen");
     step("the footer is pinned to the bottom of a narrow screen");
+    // the header of an open problem on a narrow screen: one row, in the window, with the link
+    await until(`(() => { const top = document.querySelector("header.top"); return top.scrollWidth <= top.clientWidth && top.querySelector("[data-testid=documentation]").getBoundingClientRect().right <= innerWidth; })()`, "the header of a narrow screen");
+    step("the header of a narrow screen keeps the link to the documentation in the window");
 
     // the analyses at the best fit, on the narrow screen in the dark theme
     const tab = (key) => click(`document.getElementById("tab-${key}")`);

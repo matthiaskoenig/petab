@@ -1,11 +1,13 @@
 <script setup>
-// The footer of the dashboard, as on every web app and tool of the lab: what the page is, the
-// library it is built with (sbmlsim-core, linked to its documentation, and the release, linked
-// to its notes), where its code is, and whose lab develops it, with a link to the website of
-// the lab. It is pinned to the bottom of the window, so the name of the page is always shown:
+// The footer of the dashboard, as on every web app and tool of the lab: what the page is, its
+// documentation, where its code is, the library it is built with (sbmlsim-core, linked to its
+// documentation, and the release, linked to its notes), and whose lab develops it, with a link
+// to the website of the lab. It is pinned to the bottom of the window, so the name of the page is always shown:
 // the content scrolls above it, and its height, which wraps on a narrow screen, is
 // `--footer-height` of the root, which the page keeps clear of it.
 import { onBeforeUnmount, onMounted, ref } from "vue";
+
+import { DOCUMENTATION_URL } from "../docs.js";
 
 const REPOSITORY_URL = "https://github.com/matthiaskoenig/petab";
 const CORE_URL = "https://github.com/matthiaskoenig/sbmlsim-core";
@@ -37,13 +39,12 @@ onBeforeUnmount(() => {
   <footer ref="footer" class="footer" data-testid="app-footer">
     <div class="footer-inner">
       <span class="footer-part">
-        PEtab dashboard · built with
-        <a :href="DOCS_URL" target="_blank" rel="noopener">sbmlsim-core</a> <a :href="releaseUrl" target="_blank" rel="noopener">{{ version }}</a>
+        PEtab dashboard · <a :href="DOCUMENTATION_URL" target="_blank" rel="noopener">Documentation</a>
         · <span class="nowrap"><a :href="REPOSITORY_URL" target="_blank" rel="noopener">GitHub</a> (MIT)</span>
       </span>
       <span class="footer-part">
-        &copy; 2026 Matthias König
-        · <a :href="LAB_URL" target="_blank" rel="noopener">livermetabolism.com</a>
+        <span class="wide-only">built with </span><a :href="DOCS_URL" target="_blank" rel="noopener">sbmlsim-core</a> <a :href="releaseUrl" target="_blank" rel="noopener">{{ version }}</a>
+        · &copy; 2026 Matthias König · <a :href="LAB_URL" target="_blank" rel="noopener">livermetabolism.com</a>
       </span>
     </div>
   </footer>
@@ -83,6 +84,12 @@ onBeforeUnmount(() => {
 }
 .nowrap {
   white-space: nowrap;
+}
+/* on a phone each part on one line: the library without "built with" */
+@media (max-width: 480px) {
+  .wide-only {
+    display: none;
+  }
 }
 @media (max-width: 760px) {
   .footer-inner {
