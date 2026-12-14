@@ -3,7 +3,7 @@
   "private": true,
   "description": "The PEtab dashboard: explore and fit PEtab problems in the browser, on the engine of sbmlsim-core",
   "license": "MIT",
-  "homepage": "https://matthiaskoenig.github.io/petab/",
+  "homepage": "https://petab.de/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/matthiaskoenig/petab.git"

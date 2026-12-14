@@ -2,7 +2,7 @@
 // documentation under docs/. Plain node, no dependency, so CI needs nothing installed to
 // run it and so it can be tested without a build.
 //
-//   node scripts/assemble-pages.mjs --app dist --docs site --out pages
+//   node scripts/assemble-pages.mjs --app dist --docs site --out pages [--domain petab.de]
 
 import { access, cp, mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
@@ -35,9 +35,9 @@ async function requireDirectory(path, what) {
  * The collision check runs before anything is written, so a refusal leaves no half
  * assembled directory behind rather than a tree that looks plausible and is wrong.
  *
- * @param {{app: string, docs: string, out: string}} where
+ * @param {{app: string, docs: string, out: string, domain?: string}} where
  */
-export async function assemble({ app, docs, out }) {
+export async function assemble({ app, docs, out, domain }) {
   // Everything that can refuse has to refuse before the output is removed. A documentation
   // build that failed earlier would otherwise leave a published directory holding the
   // application and no documentation, which looks like a successful deploy.
@@ -67,6 +67,12 @@ export async function assemble({ app, docs, out }) {
   // Without this, Pages runs Jekyll, which drops files and directories whose names begin
   // with an underscore. Vite does not emit any today; a dependency could.
   await writeFile(join(out, ".nojekyll"), "");
+
+  // the custom domain of the site, which Pages takes from the setting of the repository when a
+  // workflow publishes: the file keeps the tree self-describing, and the setting agrees with it
+  if (domain !== undefined) {
+    await writeFile(join(out, "CNAME"), `${domain}\n`);
+  }
 }
 
 function argument(name) {
@@ -80,9 +86,9 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   const docs = argument("docs");
   const out = argument("out");
   if (app === undefined || docs === undefined || out === undefined) {
-    console.error("usage: assemble-pages.mjs --app DIR --docs DIR --out DIR");
+    console.error("usage: assemble-pages.mjs --app DIR --docs DIR --out DIR [--domain NAME]");
     process.exit(2);
   }
-  await assemble({ app, docs, out });
+  await assemble({ app, docs, out, domain: argument("domain") });
   console.log(`assembled ${out}: ${app} at the root, ${docs} under docs/`);
 }

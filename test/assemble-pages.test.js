@@ -55,6 +55,13 @@ describe("the site of the dashboard and its documentation", () => {
     expect(await text(path.join(out, ".nojekyll"))).toBe("");
   });
 
+  it("writes the CNAME of a custom domain, and none without one", async () => {
+    await assemble({ app, docs, out });
+    expect(await text(path.join(out, "CNAME"))).toBe(false);
+    await assemble({ app, docs, out, domain: "petab.de" });
+    expect(await text(path.join(out, "CNAME"))).toBe("petab.de\n");
+  });
+
   it("empties a stale site first", async () => {
     await put(path.join(out, "old.html"), "stale");
     await assemble({ app, docs, out });

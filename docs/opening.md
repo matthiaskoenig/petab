@@ -24,8 +24,8 @@ The address of the page follows the open problem, so it can be bookmarked and sh
 
 | Link | Opens |
 | --- | --- |
-| [`?example=Boehm_JProteomeRes2014`](https://matthiaskoenig.github.io/petab/?example=Boehm_JProteomeRes2014) | an example |
-| [`?benchmark=Bachmann_MSB2011`](https://matthiaskoenig.github.io/petab/?benchmark=Bachmann_MSB2011) | a problem of the benchmark collection |
+| [`?example=Boehm_JProteomeRes2014`](https://petab.de/?example=Boehm_JProteomeRes2014) | an example |
+| [`?benchmark=Bachmann_MSB2011`](https://petab.de/?benchmark=Bachmann_MSB2011) | a problem of the benchmark collection |
 | `?url=<link>` | the problem behind a link, its YAML or its zip |
 
 A problem opened from your own files has no link: only your machine has it.

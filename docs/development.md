@@ -35,4 +35,4 @@ uv run scripts/petab_benchmark.py baseline   # the outcomes of the benchmark tes
 
 ## Deployment
 
-`pages.yml` builds the app and this documentation on every pull request, and from `main` deploys both to GitHub Pages: the app at the root of <https://matthiaskoenig.github.io/petab/>, the documentation under `/docs/`. `scripts/assemble-pages.mjs` puts the two together and refuses a build of the app which would hide a file of the documentation.
+`pages.yml` builds the app and this documentation on every pull request, and from `main` deploys both to GitHub Pages: the app at the root of <https://petab.de/>, the documentation under `/docs/`. `scripts/assemble-pages.mjs` puts the two together and refuses a build of the app which would hide a file of the documentation.

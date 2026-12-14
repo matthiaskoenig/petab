@@ -37,7 +37,7 @@ function notices() {
   };
 }
 
-// The app is served from a sub-path (GitHub Pages, `/petab/`) and from any static server, so
+// The app is served at the root of https://petab.de/ and from a sub-path of any static server, so
 // every URL of the build is relative to its page. The mark, the favicons and the fonts
 // (src/assets/) are files of their own, never inlined as data URIs: the fonts in assets/fonts/
 // and the marks in assets/brand/, each with its licence. The WebAssembly modules of sbmlsim-core

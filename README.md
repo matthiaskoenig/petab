@@ -1,12 +1,12 @@
 # PEtab dashboard
 
-Explore and fit [PEtab](https://petab.readthedocs.io/en/latest/) v2 problems in your browser: <https://matthiaskoenig.github.io/petab/>
+Explore and fit [PEtab](https://petab.readthedocs.io/en/latest/) v2 problems in your browser: <https://petab.de/>
 
 The dashboard opens a PEtab v2 problem in the page, links its tables to each other, fits it with the engine of [sbmlsim-core](https://github.com/matthiaskoenig/sbmlsim-core) and analyses the identifiability and the sensitivity of its parameters. Everything runs in the browser: your own problem never leaves the machine.
 
 Open your own problem (files, a folder, a zip or a link), one of four examples, or a problem of the [PEtab benchmark collection](https://github.com/PEtab-dev/petab-benchmark-problems).
 
-**Documentation: <https://matthiaskoenig.github.io/petab/docs/>** (built from [`docs/`](docs/) by Zensical).
+**Documentation: <https://petab.de/docs/>** (built from [`docs/`](docs/) by Zensical).
 
 ## Development
 

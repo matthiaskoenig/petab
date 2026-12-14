@@ -1,6 +1,6 @@
 # PEtab in your browser
 
-[Open the dashboard](https://matthiaskoenig.github.io/petab/){ .md-button .md-button--primary }
+[Open the dashboard](https://petab.de/){ .md-button .md-button--primary }
 
 The dashboard opens a [PEtab](https://petab.readthedocs.io/en/latest/) v2 problem in the page, links its tables to each other, fits it and analyses the identifiability and the sensitivity of its parameters. Everything runs in your browser: your own problem never leaves your machine.
 
@@ -15,7 +15,7 @@ It runs on the engine of [sbmlsim-core](https://github.com/matthiaskoenig/sbmlsi
 
 ## Links
 
-- The dashboard: <https://matthiaskoenig.github.io/petab/>
+- The dashboard: <https://petab.de/>
 - Its source: [matthiaskoenig/petab](https://github.com/matthiaskoenig/petab) (MIT)
 - The PEtab standard: <https://petab.readthedocs.io/en/latest/>
 - The engine: [sbmlsim-core](https://github.com/matthiaskoenig/sbmlsim-core) and its [documentation](https://matthiaskoenig.github.io/sbmlsim-core/)

@@ -23,7 +23,7 @@ afterEach(() => {
 
 describe("the documentation", () => {
   it("is the documentation of the dashboard under docs/ of its site, beside the PEtab standard", () => {
-    expect(DOCUMENTATION_URL).toBe("https://matthiaskoenig.github.io/petab/docs/");
+    expect(DOCUMENTATION_URL).toBe("https://petab.de/docs/");
     expect(PETAB_URL).toBe("https://petab.readthedocs.io/en/latest/");
   });
 

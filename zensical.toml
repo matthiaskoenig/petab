@@ -1,7 +1,7 @@
 [project]
 site_name = "PEtab"
 # the documentation is published under /docs/ of the site of the dashboard, which is at its root
-site_url = "https://matthiaskoenig.github.io/petab/docs/"
+site_url = "https://petab.de/docs/"
 site_description = "Explore and fit PEtab problems in your browser: the documentation of the dashboard."
 site_author = "Matthias König"
 

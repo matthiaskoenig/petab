@@ -33,7 +33,8 @@ function option(name) {
 }
 
 const DIST = path.resolve(option("--dist") ?? process.env.PETAB_DASHBOARD_OUT ?? path.join(APP, "dist"));
-/** The sub-path the app is served under, as GitHub Pages serves it. */
+/** A sub-path the app is served under: every URL of the build is relative, so it runs there as
+ * at the root of https://petab.de/. */
 const BASE = "/petab/";
 const TIMEOUT = 180_000;
 
@@ -50,7 +51,7 @@ const TEXTS_CUT = `[...document.querySelectorAll("[data-plot=cost] svg.sbmlsim-f
 const FOOTER_PINNED = `(() => { const footer = document.querySelector("[data-testid=app-footer]"); const pinned = () => { const box = footer.getBoundingClientRect(); return box.height > 0 && Math.abs(box.bottom - innerHeight) <= 1 && footer.textContent.includes("PEtab · Documentation"); }; const ok = [0, 0.5, 1].every((at) => { scrollTo(0, at * (document.documentElement.scrollHeight - innerHeight)); return pinned(); }); const end = document.querySelector("main").getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1; scrollTo(0, 0); return ok && end && document.documentElement.scrollHeight > innerHeight; })()`;
 
 /** The documentation of the dashboard (`src/docs.js`). */
-const DOCUMENTATION_URL = "https://matthiaskoenig.github.io/petab/docs/";
+const DOCUMENTATION_URL = "https://petab.de/docs/";
 
 /** The links to the documentation in the header, the page which opens a problem and the footer,
  * each in a new tab, and a header of one row which does not reach out of the window. */
