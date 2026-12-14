@@ -50,6 +50,31 @@ function onKey(event) {
 onMounted(() => document.addEventListener("keydown", onKey));
 onBeforeUnmount(() => document.removeEventListener("keydown", onKey));
 
+// whether the page scrolls under the sticky search, which then fades out what it covers, so no
+// line of text is cut off at its edge; at the top of the page the overview starts below it
+const searchbar = ref(null);
+const covering = ref(false);
+let frame = 0;
+function measureCovering() {
+  frame = 0;
+  const bar = searchbar.value;
+  const next = bar?.nextElementSibling;
+  covering.value = Boolean(bar && next && next.getBoundingClientRect().top < bar.getBoundingClientRect().bottom - 0.5);
+}
+function onScroll() {
+  frame ||= requestAnimationFrame(measureCovering);
+}
+onMounted(() => {
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  measureCovering();
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("scroll", onScroll);
+  window.removeEventListener("resize", onScroll);
+  cancelAnimationFrame(frame);
+});
+
 /** The texts of the rows of every table, lowered once for the problem. */
 const texts = computed(() => markRaw(searchIndex(problem.value.index.tables)));
 const found = computed(() => (words.value.length > 0 ? markRaw(searchTables(texts.value, words.value)) : null));
@@ -213,7 +238,7 @@ const notes = computed(() => {
       </div>
     </header>
 
-    <div class="searchbar">
+    <div ref="searchbar" class="searchbar" :class="{ covering }">
       <label class="search">
         <Icon name="search" />
         <input ref="searchField" v-model="query" class="input" type="search" placeholder="Search the overview and every table"
@@ -380,6 +405,19 @@ const notes = computed(() => {
   margin: 0 -0.5rem;
   padding: 0.5rem;
   background: var(--bg);
+}
+
+/* a fade under the search while the page scrolls under it: the line of text it cuts off fades
+   out into the page instead of ending at the hairline */
+.searchbar.covering::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 1rem;
+  background: linear-gradient(var(--bg), transparent);
+  pointer-events: none;
 }
 
 /* the hairline under the search, as wide as the content */
