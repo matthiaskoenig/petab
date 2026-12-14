@@ -52,14 +52,22 @@ jobs:
           npm ci --no-audit --no-fund
           npm run benchmark
           npm run build
+      # the documentation of the dashboard (docs/, zensical.toml)
+      - name: Build the documentation
+        run: uvx --from zensical==0.1.6 zensical build --clean
+      # one site: the dashboard at the root, its documentation under docs/; the script refuses
+      # rather than letting one hide a file of the other
+      - name: Assemble the site
+        run: node scripts/assemble-pages.mjs --app dist --docs site --out pages
       - name: Upload the site
         uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: pages
 
   deploy:
     needs: build
-    # only the default branch publishes to https://matthiaskoenig.github.io/petab/
+    # only the default branch publishes to https://matthiaskoenig.github.io/petab/ (the
+    # documentation to https://matthiaskoenig.github.io/petab/docs/)
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10

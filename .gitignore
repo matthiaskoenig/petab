@@ -4,6 +4,11 @@ node_modules/
 dist/
 public/benchmark/
 
+# the documentation built by Zensical, and the site of the app and the documentation together
+# (scripts/assemble-pages.mjs)
+site/
+pages/
+
 # the caches of the tooling of the python script
 __pycache__/
 .ruff_cache/

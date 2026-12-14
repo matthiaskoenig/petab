@@ -1,0 +1,27 @@
+# Examples
+
+Four problems ship with the page, so they open without a download. Their files, READMEs and licenses are in [`examples/`](https://github.com/matthiaskoenig/petab/tree/main/examples) of the repository.
+
+## Boehm 2014, STAT5 dimerization
+
+`?example=Boehm_JProteomeRes2014` · Boehm et al., J. Proteome Res. 13 (2014) 5685 · BSD-3-Clause
+
+A problem of the PEtab benchmark collection: three observables which are formulas over several species, 48 measurements, and a published optimum (log-likelihood -138.2) which a fit reaches.
+
+## Perelson 1996, HIV decay
+
+`?example=Perelson_Science1996` · Perelson et al., Science 271 (1996) 1582 · BSD-3-Clause
+
+The smallest problem: the viral load of HIV-1 over the first week of a protease inhibitor, a decay of two compartments, 16 measurements.
+
+## Midazolam, estimated error model
+
+`?example=midazolam_error_model` · 2 studies of [pkdb_models](https://github.com/matthiaskoenig/pkdb_models) · CC BY-SA 4.0 (model), MIT (tables)
+
+A whole-body pharmacokinetic model of midazolam with log-normal noise whose SD is estimated per group of observables (`sigma_s` of midazolam and 1-hydroxymidazolam in plasma) beside five parameters of the model: 100 measurements, exported by sbmlsim with `ErrorModel(kind="log")`. Best known log-likelihood 944.7131.
+
+## Hydrochlorothiazide, intravenous
+
+`?example=hctz_iv` · Beermann et al. 1976, fitted in sbmlsim · CC BY 4.0 (model), MIT (tables)
+
+A whole-body pharmacokinetic model of 228 kB compiled in the browser, with three parameters over decades and 11 measurements. Log-likelihood -10.1238 at the nominal values.
