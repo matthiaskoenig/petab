@@ -1,0 +1,54 @@
+{#- The link to the repository in the header with its stars and forks. The theme asks GitHub for
+    the latest release of the repository beside them, which this repository does not publish, so
+    every page logged a 404; zensical has no setting to leave the release out. This partial
+    asks for the repository alone, once per session, and shows its facts in the markup and the
+    styles of the theme. -#}
+<a href="{{ config.repo_url }}" title="{{ lang.t('source') }}" class="md-source">
+  <div class="md-source__icon md-icon">
+    {% set icon = config.theme.icon.repo or "fontawesome/brands/git-alt" %}
+    {% include ".icons/" ~ icon ~ ".svg" %}
+  </div>
+  <div class="md-source__repository" data-repository="{{ config.repo_name }}">
+    {{ config.repo_name }}
+  </div>
+</a>
+<script>
+  // the partial is in the header and in the drawer: once the page is read, both links get the
+  // facts of one request
+  if (!window.__repositoryFacts) {
+    window.__repositoryFacts = true;
+    document.addEventListener("DOMContentLoaded", () => {
+      const boxes = [...document.querySelectorAll("[data-repository]")].filter((box) => !box.querySelector(".md-source__facts"));
+      if (boxes.length === 0) return;
+      const name = boxes[0].dataset.repository;
+      const key = `facts:${name}`;
+      const round = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `${n}`);
+      const show = (facts) => {
+        for (const box of boxes) {
+          if (box.querySelector(".md-source__facts")) continue;
+          const list = document.createElement("ul");
+          list.className = "md-source__facts";
+          for (const [fact, value] of Object.entries(facts)) {
+            const item = document.createElement("li");
+            item.className = `md-source__fact md-source__fact--${fact}`;
+            item.textContent = round(value);
+            list.append(item);
+          }
+          box.append(list);
+          box.classList.add("md-source__repository--active");
+        }
+      };
+      const cached = sessionStorage.getItem(key);
+      if (cached) return show(JSON.parse(cached));
+      fetch(`https://api.github.com/repos/${name}`)
+        .then((response) => (response.ok ? response.json() : null))
+        .then((repo) => {
+          if (!repo) return;
+          const facts = { stars: repo.stargazers_count, forks: repo.forks_count };
+          sessionStorage.setItem(key, JSON.stringify(facts));
+          show(facts);
+        })
+        .catch(() => {});
+    });
+  }
+</script>
