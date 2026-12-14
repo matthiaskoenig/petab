@@ -8,7 +8,8 @@ The PEtab dashboard: a Vue app (Vite) which runs the engine, the compiler and th
 
 - `main` accepts pull requests only; every change goes through a pull request against `main`.
 - Before a pull request: `npm run lint`, `npm test`, `npm run build` and `npm run check:browser`
-  pass, and `uvx ruff check scripts` and `uvx ruff format --check scripts` for the python script.
+  pass, `uvx ruff check scripts` and `uvx ruff format --check scripts` for the python script, and
+  `uvx zensical build --clean` for the documentation (`docs/`, `zensical.toml`).
 - Commit messages in the style of the history: `feat: ...`, `fix: ...`, `docs: ...`, `ci: ...`,
   `chore: ...`, with a body which says why.
 - A change of the page is checked in a browser at a wide and a narrow width, light and dark.
@@ -29,4 +30,5 @@ Never edit by hand:
 - `benchmark/index.json` (`uv run scripts/petab_benchmark.py index`)
 - `benchmark/baseline.json` (`uv run scripts/petab_benchmark.py baseline`)
 - `package-lock.json` (npm)
-- `public/benchmark/` and `dist/`, which are not committed (`npm run benchmark`, `npm run build`)
+- `public/benchmark/`, `dist/`, `site/` and `pages/`, which are not committed (`npm run benchmark`,
+  `npm run build`, `uvx zensical build`, `scripts/assemble-pages.mjs`)

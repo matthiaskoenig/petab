@@ -20,7 +20,7 @@ describe("progressSpec", () => {
       [[0, 1, 2, 3], [8, 6, 5, 4.5]],
     ]);
     expect(spec.plots[0].y.scale).toBe("log");
-    expect(spec.plots[0].y.label).toBe("objective");
+    expect(spec.plots[0].y.label).toBe("Objective");
     expect(curves(spec)[0].style.line.width).toBeGreaterThan(curves(spec)[1].style.line.width);
     expect(curves(spec).map(({ label }) => label)).toEqual(["start 1", "start 2"]);
   });

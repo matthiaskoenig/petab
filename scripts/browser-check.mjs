@@ -33,7 +33,8 @@ function option(name) {
 }
 
 const DIST = path.resolve(option("--dist") ?? process.env.PETAB_DASHBOARD_OUT ?? path.join(APP, "dist"));
-/** The sub-path the app is served under, as GitHub Pages serves it. */
+/** A sub-path the app is served under: every URL of the build is relative, so it runs there as
+ * at the root of https://petab.de/. */
 const BASE = "/petab/";
 const TIMEOUT = 180_000;
 
@@ -47,10 +48,10 @@ const TEXTS_CUT = `[...document.querySelectorAll("[data-plot=cost] svg.sbmlsim-f
 
 /** Whether the footer, with the name of the page, is pinned to the bottom of the window at the
  * top, the middle and the end of the page, and the page ends above it. */
-const FOOTER_PINNED = `(() => { const footer = document.querySelector("[data-testid=app-footer]"); const pinned = () => { const box = footer.getBoundingClientRect(); return box.height > 0 && Math.abs(box.bottom - innerHeight) <= 1 && footer.textContent.includes("PEtab dashboard"); }; const ok = [0, 0.5, 1].every((at) => { scrollTo(0, at * (document.documentElement.scrollHeight - innerHeight)); return pinned(); }); const end = document.querySelector("main").getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1; scrollTo(0, 0); return ok && end && document.documentElement.scrollHeight > innerHeight; })()`;
+const FOOTER_PINNED = `(() => { const footer = document.querySelector("[data-testid=app-footer]"); const pinned = () => { const box = footer.getBoundingClientRect(); return box.height > 0 && Math.abs(box.bottom - innerHeight) <= 1 && footer.textContent.includes("PEtab · Documentation"); }; const ok = [0, 0.5, 1].every((at) => { scrollTo(0, at * (document.documentElement.scrollHeight - innerHeight)); return pinned(); }); const end = document.querySelector("main").getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1; scrollTo(0, 0); return ok && end && document.documentElement.scrollHeight > innerHeight; })()`;
 
 /** The documentation of the dashboard (`src/docs.js`). */
-const DOCUMENTATION_URL = "https://matthiaskoenig.github.io/sbmlsim-core/petab_dashboard/";
+const DOCUMENTATION_URL = "https://petab.de/docs/";
 
 /** The links to the documentation in the header, the page which opens a problem and the footer,
  * each in a new tab, and a header of one row which does not reach out of the window. */
@@ -254,12 +255,12 @@ async function main() {
     const button = (text, within = "document") => `[...${within}.querySelectorAll("button")].find((b) => b.textContent.trim() === ${JSON.stringify(text)})`;
 
     await page.send("Page.navigate", { url: `${origin}${BASE}` });
-    await until(`${button("Open")}`, "the examples");
+    await until(`document.querySelector("[data-example=Boehm_JProteomeRes2014]")`, "the examples");
     step("the app loads under a sub-path");
     await until(DOCUMENTED, "the links to the documentation");
     step("the header, the page which opens a problem and the footer link the documentation");
 
-    await click(button("Open"));
+    await click(`document.querySelector("[data-example=Boehm_JProteomeRes2014]")`);
     await until(`[...document.querySelectorAll("[role=tab]")].find((t) => t.textContent.includes("Fit") && !t.disabled)`, "the problem to open");
     // the page of the problem: its overview and its tables, and a search over both
     await until(`document.querySelector(".facts .stats") && document.querySelectorAll(".explorer tbody tr").length === 48 && location.search === "?example=Boehm_JProteomeRes2014"`, "the overview and the tables of Boehm");
@@ -412,8 +413,8 @@ async function main() {
     step("the elementary effects of Morris draw as a plot above their table");
 
     await click(`[...document.querySelectorAll(".top-actions button")].find((b) => b.textContent.includes("Open another"))`);
-    await until(`[...document.querySelectorAll("h3")].find((h) => h.textContent.includes("estimated error model"))`, "the examples");
-    await click(`[...document.querySelectorAll("h3")].find((h) => h.textContent.includes("estimated error model")).closest(".example").querySelector("button")`);
+    await until(`document.querySelector("[data-example=midazolam_error_model]")`, "the examples");
+    await click(`document.querySelector("[data-example=midazolam_error_model]")`);
     await until(`[...document.querySelectorAll(".table-tab")].find((t) => t.textContent.startsWith("Parameters"))`, "the tables of the error model");
     await click(`[...document.querySelectorAll(".table-tab")].find((t) => t.textContent.startsWith("Parameters"))`);
     await until(`[...document.querySelectorAll(".cell-detail")].map((d) => d.textContent).join("|") === "log · Cveplasma_mid|log · Cveplasma_mid1oh"`, "the noise parameters of the error model with their kind and group");

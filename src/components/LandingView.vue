@@ -1,13 +1,13 @@
 <script setup>
-// The page which opens a problem: the examples of the dashboard, the problems of the PEtab
-// benchmark collection to browse and search, and the drop zone of the reader's own problem, as
-// files, a folder or a zip.
+// The page which opens a problem: first the reader's own problem, dropped or chosen as files, a
+// folder or a zip, or fetched from a link; then the examples of the dashboard and the problems of
+// the PEtab benchmark collection to browse and search.
 import { computed, inject, ref } from "vue";
 
 import { BENCHMARK, citationOf, COLLECTION, formatBytes, statusOf } from "../core/benchmark.js";
 import { EXAMPLES } from "../core/examples.js";
 import { highlight, matches, terms } from "../core/search.js";
-import { DOCUMENTATION_URL } from "../docs.js";
+import { DOCUMENTATION_URL, PETAB_URL } from "../docs.js";
 import Icon from "./Icon.vue";
 
 const store = inject("store");
@@ -21,13 +21,6 @@ const opening = computed(() => state.busy === "opening");
 const busy = computed(() => state.busy !== null);
 /** The problem being opened, whose card shows a spinner. */
 const pending = ref(null);
-
-function referenceText(reference) {
-  if (!reference) return null;
-  return reference.kind === "optimum"
-    ? `best known log-likelihood ${reference.llh}`
-    : `log-likelihood ${reference.llh} at the nominal values`;
-}
 
 /** Whether a click on a link should open it in the page, not in a new tab or window. */
 const inPage = (event) => !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button > 0);
@@ -130,85 +123,102 @@ function leave(event) {
   if (!event.currentTarget.contains(event.relatedTarget)) dragging.value = false;
 }
 
+/** The link to a problem the reader typed. */
+const url = ref("");
+
+async function openUrl() {
+  const link = url.value.trim();
+  if (!link || busy.value) return;
+  pending.value = "url";
+  try {
+    if (await store.openUrl(link)) url.value = "";
+  } finally {
+    pending.value = null;
+  }
+}
+
 const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTION.commit}`;
 </script>
 
 <template>
-  <div class="landing">
+  <div class="landing" @dragover.prevent="dragging = !busy" @dragenter.prevent="dragging = !busy" @dragleave="leave" @drop.prevent="drop">
     <section class="intro">
       <div>
         <h1>Explore and fit a PEtab problem</h1>
         <p>
-          Open an example, a problem of the PEtab benchmark collection or your own problem of PEtab v2. Its overview and its
-          linked tables are one search away, and a fit runs the engine of sbmlsim-core on the workers of this page.
-          The problems of the collection are downloaded from GitHub; your own files never leave your machine.
-          The <a :href="DOCUMENTATION_URL" target="_blank" rel="noopener">documentation</a> says what the dashboard does
-          and how it runs.
+          Open a problem of <a :href="PETAB_URL" target="_blank" rel="noopener">PEtab</a> v2, browse its tables, fit it and
+          analyse its parameters. Everything runs in your browser.
+          <a :href="DOCUMENTATION_URL" target="_blank" rel="noopener">How it works</a>
         </p>
       </div>
-      <button v-if="state.problem && !opening" class="button" type="button" @click="state.view = 'problem'">
-        <Icon name="back" />Back to {{ state.problem.title }}
+      <button v-if="state.problem && !opening" class="button quiet back" type="button" @click="state.view = 'problem'">
+        <Icon name="back" /><span>Back to {{ state.problem.title }}</span>
       </button>
     </section>
 
-    <section v-if="opening" class="card loading" aria-live="polite">
+    <section v-if="opening" class="loading" aria-live="polite">
       <span class="spinner big"></span>
       <div>
         <p class="loading-title">Opening the problem</p>
-        <p class="card-note">{{ state.stage || "Starting the engine" }}</p>
+        <p class="hint">{{ state.stage || "Starting the engine" }}</p>
       </div>
     </section>
 
-    <section aria-labelledby="examples-title">
-      <h2 id="examples-title" class="section">Examples and your own problem</h2>
-      <div class="examples">
-        <article v-for="example in EXAMPLES" :key="example.id" class="card example"
-          :class="{ current: state.problem?.example?.id === example.id }">
-          <div class="example-body">
-            <h3>
-              <Icon name="flask" />
-              <a :href="`?example=${example.id}`" class="title-link" @click="openExample($event, example.id)">{{ example.title }}</a>
-            </h3>
-            <p class="card-note">{{ example.citation }}</p>
-            <p class="example-note">{{ example.note }}</p>
-            <p v-if="example.reference" class="example-ref">{{ referenceText(example.reference) }}</p>
-          </div>
-          <div class="example-foot">
-            <span v-if="pending === `example:${example.id}`" class="spinner" aria-label="opening"></span>
-            <span v-else-if="state.problem?.example?.id === example.id" class="badge ok"><Icon name="check" />Open</span>
-            <button v-else class="button small" type="button" :disabled="busy" @click="openExample($event, example.id)">Open</button>
-          </div>
-        </article>
-        <div class="dropzone card" :class="{ dragging }" @dragover.prevent="dragging = true" @dragenter.prevent="dragging = true"
-          @dragleave="leave" @drop.prevent="drop">
-          <Icon name="upload" class="drop-icon" />
-          <p class="drop-title">Your problem</p>
-          <p class="card-note">Drop the YAML, tables, models and README of a problem of PEtab v2 here: files, a folder or a zip.</p>
-          <div class="drop-actions">
-            <button class="button small" type="button" :disabled="busy" @click="filesInput.click()"><Icon name="file" />Files or zip</button>
-            <button class="button small" type="button" :disabled="busy" @click="folderInput.click()"><Icon name="folder" />Folder</button>
-          </div>
-          <p class="drop-private"><Icon name="check" />Opened on this machine, never uploaded</p>
-          <input ref="filesInput" class="sr-only" type="file" name="files" multiple accept=".yaml,.yml,.tsv,.xml,.sbml,.zip,.md" tabindex="-1"
-            aria-label="Files or zip of a PEtab problem" @change="choose" />
-          <input ref="folderInput" class="sr-only" type="file" name="folder" webkitdirectory tabindex="-1" aria-label="Folder of a PEtab problem"
-            @change="choose" />
+    <section class="own" aria-labelledby="own-title">
+      <div class="dropzone" :class="{ dragging }">
+        <Icon name="upload" class="drop-icon" />
+        <h2 id="own-title" class="drop-title">Open your problem</h2>
+        <p class="drop-text">Drop its YAML, tables and models here: files, a folder or a zip.</p>
+        <div class="drop-actions">
+          <button class="button primary" type="button" :disabled="busy" @click="filesInput.click()"><Icon name="file" />Files or zip</button>
+          <button class="button" type="button" :disabled="busy" @click="folderInput.click()"><Icon name="folder" />Folder</button>
+        </div>
+        <p class="hint">It stays in your browser. Nothing is uploaded.</p>
+        <input ref="filesInput" class="sr-only" type="file" name="files" multiple accept=".yaml,.yml,.tsv,.xml,.sbml,.zip,.md" tabindex="-1"
+          aria-label="Files or zip of a PEtab problem" @change="choose" />
+        <input ref="folderInput" class="sr-only" type="file" name="folder" webkitdirectory tabindex="-1" aria-label="Folder of a PEtab problem"
+          @change="choose" />
+      </div>
+
+      <div class="sources">
+        <div>
+          <h3>From a link</h3>
+          <p class="hint">The link to its YAML or its zip. The host has to permit reads from another site.</p>
+          <form class="url" @submit.prevent="openUrl">
+            <input v-model="url" class="input" type="url" name="url" inputmode="url" spellcheck="false" autocomplete="off"
+              placeholder="https://example.org/problem.yaml" aria-label="Link to a PEtab problem" />
+            <button class="button" type="submit" :disabled="busy || url.trim() === ''">
+              <span v-if="pending === 'url'" class="spinner small" aria-label="opening"></span>
+              <template v-else>Open</template>
+            </button>
+          </form>
+        </div>
+
+        <div>
+          <h3 id="examples-title">Or an example</h3>
+          <p class="hint">They ship with the page.</p>
+          <ul class="examples" aria-labelledby="examples-title">
+            <li v-for="example in EXAMPLES" :key="example.id">
+              <a class="example" :class="{ current: state.problem?.example?.id === example.id }" :href="`?example=${example.id}`"
+                :title="`${example.citation}. ${example.note}`" :aria-disabled="busy" :data-example="example.id" @click="openExample($event, example.id)">
+                <span class="example-title">{{ example.title }}</span>
+                <span v-if="pending === `example:${example.id}`" class="spinner small" aria-label="opening"></span>
+                <span v-else-if="state.problem?.example?.id === example.id" class="example-meta open"><Icon name="check" />open</span>
+                <span v-else class="example-meta">{{ example.measurements }} measurements</span>
+              </a>
+            </li>
+          </ul>
         </div>
       </div>
     </section>
 
     <section class="benchmark" aria-labelledby="benchmark-title">
-      <div class="benchmark-head">
-        <div>
-          <h2 id="benchmark-title" class="section">PEtab benchmark collection</h2>
-          <p class="card-note benchmark-note">
-            {{ entries.length }} problems of
-            <a :href="COMMIT_URL" target="_blank" rel="noopener noreferrer">{{ COLLECTION.repository }}</a>
-            at <code>{{ COLLECTION.commit.slice(0, 8) }}</code> ({{ COLLECTION.license }}), downloaded when opened. Their outcome is
-            the one of the tests of sbmlsim-core against the simulations of the collection and the log-likelihoods of AMICI.
-          </p>
-        </div>
-      </div>
+      <h3 id="benchmark-title">Or a problem of the PEtab benchmark collection</h3>
+      <p class="hint">
+        {{ entries.length }} problems of
+        <a :href="COMMIT_URL" target="_blank" rel="noopener noreferrer">{{ COLLECTION.repository }}</a>, downloaded when opened,
+        with their outcome in the tests of sbmlsim-core.
+      </p>
       <div class="benchmark-tools">
         <label class="search">
           <Icon name="search" />
@@ -223,13 +233,11 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
         </div>
       </div>
 
-      <div class="card problems">
+      <div class="problems">
         <div class="problem-row problem-header" aria-hidden="true">
           <span>Problem</span>
           <span class="num">Measurements</span>
           <span class="num">Estimated</span>
-          <span class="num">Species</span>
-          <span class="num">Reactions</span>
           <span>Outcome</span>
           <span></span>
         </div>
@@ -241,23 +249,21 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
                 <template v-for="(part, q) in mark(entry.id)" :key="q"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
               </a>
               <span v-else class="mono">{{ entry.id }}</span>
-              <span class="citation">{{ citation.journal }} {{ citation.year }}</span>
-              <p class="description">
+              <span class="citation">{{ citation.journal }} {{ citation.year }}<span v-if="entry.encoding === 'converted'"
+                title="The collection has it in PEtab v1; sbmlsim converts it to PEtab v2"> · converted</span></span>
+              <p class="description" :title="entry.description">
                 <template v-for="(part, q) in mark(entry.description)" :key="q"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
               </p>
             </div>
             <span class="num" data-label="Measurements">{{ entry.counts ? entry.counts.measurements.toLocaleString("en") : "-" }}</span>
             <span class="num" data-label="Estimated">{{ entry.counts ? entry.counts.estimated.toLocaleString("en") : "-" }}</span>
-            <span class="num" data-label="Species">{{ entry.model.species.toLocaleString("en") }}</span>
-            <span class="num" data-label="Reactions">{{ entry.model.reactions.toLocaleString("en") }}</span>
             <span class="outcome">
               <span class="badge" :class="status.tone" :title="status.reason ? `${status.text} ${status.reason}` : status.text">{{ status.label }}</span>
-              <span v-if="entry.encoding === 'converted'" class="encoding" title="The collection has it in PEtab v1; sbmlsim converts it to PEtab v2">converted</span>
             </span>
             <span class="row-action">
               <span v-if="pending === `benchmark:${entry.id}`" class="spinner" aria-label="opening"></span>
               <span v-else-if="state.problem?.benchmark?.id === entry.id" class="badge ok"><Icon name="check" />Open</span>
-              <button v-else-if="status.openable" class="button small" type="button" :disabled="busy" :title="`Download ${formatBytes(size)} and open`"
+              <button v-else-if="status.openable" class="button small quiet" type="button" :disabled="busy" :title="`Download ${formatBytes(size)} and open`"
                 @click="openBenchmark($event, entry.id)">Open</button>
               <span v-else class="unavailable" :title="status.reason ?? status.text">Not available</span>
             </span>
@@ -273,7 +279,7 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
 .landing {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
+  gap: 3rem;
   min-width: 0;
 }
 
@@ -281,43 +287,65 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 1rem;
+  gap: 1rem 2rem;
 }
 
 .intro h1 {
   margin: 0;
-  font-size: 1.45rem;
+  font-size: 1.875rem;
+  line-height: 2.25rem;
   font-weight: 650;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .intro p {
-  max-width: 52rem;
-  margin: 0.4rem 0 0;
+  max-width: 40rem;
+  margin: 0.75rem 0 0;
   color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.6;
 }
 
-.intro .button {
+.intro .back {
   flex: none;
-  max-width: 22rem;
+  max-width: 20rem;
+}
+
+.intro .back span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* a small text below a title: what a choice is or does */
+.hint {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.hint a,
+.intro p a {
+  color: inherit;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+.hint a:hover,
+.intro p a:hover {
+  color: var(--text);
 }
 
 .loading {
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 1.25rem 1.5rem;
+  margin-bottom: -1rem;
 }
 
 .loading-title {
   margin: 0;
   font-weight: 600;
-}
-
-.loading .card-note {
-  margin: 0;
 }
 
 .spinner.big {
@@ -326,89 +354,19 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
   border-width: 3px;
 }
 
-/* the seven examples and the drop zone of the reader's problem: four by two on a wide page */
-.examples {
+/* the reader's own problem: the drop zone first, the link and the examples below it */
+.own {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
-.example {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0.9rem 1rem;
-  transition: border-color 0.12s;
-}
-
-.example:hover {
-  border-color: var(--border-strong);
-}
-
-/* the example which is open: the tint of the current item in a vermilion frame */
-.example.current {
-  border-color: var(--accent);
-  background: linear-gradient(var(--selected), var(--selected)), var(--raised);
-}
-
-.example h3 {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.example h3 .icon {
-  color: var(--muted);
-}
-
-.title-link {
-  color: inherit;
-  text-decoration: none;
-}
-
-.title-link:hover {
-  color: var(--link);
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-underline-offset: 0.2em;
-}
-
-.example .card-note {
-  margin: 0.2rem 0 0;
-  font-size: 0.8rem;
-}
-
-.example-note {
-  margin: 0.45rem 0 0;
-  font-size: 0.86rem;
-}
-
-.example-ref {
-  margin: 0.35rem 0 0;
-  font-size: 0.78rem;
-  color: var(--faint);
-}
-
-.example-foot {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  min-height: 2rem;
+  gap: 2.5rem;
 }
 
 .dropzone {
   display: grid;
   justify-items: center;
-  align-content: center;
-  gap: 0.35rem;
-  padding: 1.25rem 1rem;
+  gap: 0.25rem;
+  padding: 2.75rem 1.5rem;
   border: 2px dashed var(--border-strong);
-  box-shadow: none;
+  background: var(--raised);
   text-align: center;
   transition: border-color 0.12s, background 0.12s;
 }
@@ -419,51 +377,121 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
 }
 
 .drop-icon {
-  width: 2rem;
-  height: 2rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-bottom: 0.5rem;
   color: var(--muted);
 }
 
 .drop-title {
-  margin: 0.2rem 0 0;
-  font-weight: 600;
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
-.dropzone .card-note {
+.drop-text {
   margin: 0;
-  max-width: 20rem;
+  color: var(--muted);
 }
 
 .drop-actions {
   display: flex;
-  gap: 0.5rem;
-  margin-top: 0.6rem;
   flex-wrap: wrap;
   justify-content: center;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0.5rem;
 }
 
-.drop-private {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0.6rem 0 0;
-  color: var(--ok);
-  font-size: 0.8rem;
-}
-
-.benchmark {
+.sources {
   display: grid;
-  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5rem;
+}
+
+h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.url {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.url .input {
+  flex: 1;
   min-width: 0;
 }
 
-.benchmark-head .section {
-  margin-bottom: 0.3rem;
+.url .button {
+  min-width: 4.5rem;
 }
 
-.benchmark-note {
-  max-width: 60rem;
-  margin: 0;
+.examples {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.examples li + li {
+  border-top: 1px solid var(--border);
+}
+
+.example {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.example:hover .example-title {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+.example[aria-disabled="true"] {
+  pointer-events: none;
+}
+
+.example-title {
+  font-weight: 500;
+  font-size: 0.9375rem;
+}
+
+.example.current .example-title {
+  font-weight: 650;
+}
+
+.example-meta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.example-meta.open {
+  color: var(--ok);
+}
+
+.example .spinner {
+  align-self: center;
+}
+
+/* the PEtab benchmark collection */
+.benchmark {
+  display: grid;
+  min-width: 0;
 }
 
 .benchmark-tools {
@@ -471,13 +499,14 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
   align-items: center;
   gap: 0.6rem 1rem;
   flex-wrap: wrap;
+  margin: 1rem 0 0.5rem;
 }
 
 .search {
   position: relative;
   display: flex;
   align-items: center;
-  flex: 0 1 24rem;
+  flex: 0 1 20rem;
   min-width: min(100%, 14rem);
 }
 
@@ -503,19 +532,19 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.3rem 0.75rem;
-  border: 1px solid var(--border-strong);
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--border);
   border-radius: var(--radius-small);
-  background: var(--raised);
+  background: transparent;
   color: var(--muted);
   font-weight: 500;
-  font-size: 0.86rem;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 
 .filter:hover {
   color: var(--text);
-  border-color: var(--text);
+  border-color: var(--border-strong);
 }
 
 /* the pressed filter: ink with canvas text */
@@ -531,10 +560,6 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
   opacity: 0.75;
 }
 
-.problems {
-  overflow: hidden;
-}
-
 .problem-list {
   margin: 0;
   padding: 0;
@@ -543,66 +568,71 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
 
 .problem-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 7.5rem 5.5rem 5rem 5rem 8.5rem 6.5rem;
+  grid-template-columns: minmax(0, 1fr) 6.5rem 5rem 6.5rem 4.5rem;
   gap: 1rem;
   align-items: center;
-  padding: 0.65rem 1rem;
+  padding: 0.6rem 0;
   border-bottom: 1px solid var(--border);
 }
 
-.problem-list .problem-row:last-child {
-  border-bottom: 0;
-}
-
-.problem-list .problem-row:hover {
-  background: var(--hover);
-}
-
-/* the problem which is open: the tint of the current item, marked by a vermilion bar */
-.problem-row.current {
-  background: var(--selected);
-  box-shadow: inset 2px 0 0 var(--accent);
-}
-
 .problem-header {
-  padding-block: 0.45rem;
-  background: var(--surface);
-  border-bottom-color: var(--border-strong);
+  padding-block: 0.4rem;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
+}
+
+.problem-header .num {
+  font-size: inherit;
 }
 
 .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
 }
 
 .problem-name {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.1rem 0.6rem;
+  gap: 0 0.6rem;
   min-width: 0;
 }
 
 .problem-name .mono {
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   overflow-wrap: anywhere;
 }
 
-.citation {
-  color: var(--faint);
-  font-size: 0.8rem;
+.title-link {
+  color: inherit;
+  text-decoration: none;
 }
 
+.title-link:hover {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+.citation {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+/* the description in one line, whole in its title and in a search which matches it */
 .description {
   flex-basis: 100%;
   margin: 0.1rem 0 0;
+  overflow: hidden;
   color: var(--muted);
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .outcome {
@@ -612,19 +642,19 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
   gap: 0.25rem 0.4rem;
 }
 
-.encoding {
-  color: var(--faint);
-  font-size: 0.75rem;
-}
-
+/* the text of the quiet button ends with the column */
 .row-action {
   display: flex;
   justify-content: flex-end;
 }
 
+.row-action .button.quiet {
+  margin-right: -0.6rem;
+}
+
 .unavailable {
   color: var(--faint);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   text-align: right;
 }
 
@@ -634,20 +664,40 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
   color: var(--muted);
 }
 
-@media (max-width: 1100px) {
-  .examples {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 760px) {
+  .landing {
+    gap: 2.25rem;
   }
-}
 
-@media (max-width: 1000px) {
+  .intro {
+    flex-direction: column;
+  }
+
+  .intro h1 {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+
+  .dropzone {
+    padding: 2rem 1rem;
+  }
+
+  .sources {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .search {
+    flex-basis: 100%;
+  }
+
   .problem-header {
     display: none;
   }
 
   .problem-row {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.5rem 0.75rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    gap: 0.4rem 0.75rem;
   }
 
   .problem-name {
@@ -662,35 +712,14 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
   .problem-row > .num::before {
     content: attr(data-label);
     color: var(--faint);
-    font-size: 0.72rem;
+    font-size: 0.6875rem;
   }
 
-  .outcome {
-    grid-column: 1 / 3;
-  }
-
-  .row-action {
-    grid-column: 3 / -1;
-  }
-}
-
-@media (max-width: 560px) {
-  .examples {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 760px) {
-  .intro {
-    flex-direction: column;
-  }
-
-  .intro h1 {
-    font-size: 1.25rem;
-  }
-
-  .search {
-    flex-basis: 100%;
+  .description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
   }
 }
 </style>

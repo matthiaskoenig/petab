@@ -4,7 +4,7 @@
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
-import { UploadError, problemFiles, readUpload, unzip } from "../src/core/files.js";
+import { namedFiles, problemFiles, rawUrl, readUpload, readUrl, unzip, UploadError } from "../src/core/files.js";
 
 const entry = (path, text) => ({ path, data: text });
 
@@ -68,5 +68,83 @@ describe("readUpload", () => {
     ]);
     expect(entries.map(({ path }) => path)).toEqual(["measurements.tsv", "folder/model.xml", "inner/problem.yaml"]);
     expect(entries[0].data).toBe("a\tb\n");
+  });
+});
+
+describe("a problem behind a link", () => {
+  const YAML = [
+    "format_version: 2.0.0",
+    "parameter_files:",
+    "- parameters.tsv",
+    "model_files:",
+    "  model:",
+    "    location: models/model.xml  # the SBML",
+    "    language: sbml",
+    "measurement_files: [measurements.tsv, 'more measurements.tsv']",
+    "observable_files:",
+    "- observables.tsv",
+  ].join("\n");
+
+  /** A fetch of the files of `site` by their links, which records what it was asked for. */
+  function host(site) {
+    const asked = [];
+    const get = async (href) => {
+      asked.push(href);
+      if (!(href in site)) return { ok: false, status: 404 };
+      const data = site[href];
+      return { ok: true, status: 200, arrayBuffer: async () => (typeof data === "string" ? strToU8(data) : data).buffer };
+    };
+    return { get, asked };
+  }
+
+  it("reads the files a YAML names, in a list, as a location and in a flow list, without its comments", () => {
+    expect(namedFiles(YAML)).toEqual(["parameters.tsv", "models/model.xml", "measurements.tsv", "more measurements.tsv", "observables.tsv"]);
+    expect(namedFiles("format_version: 2.0.0\nextensions: {}")).toEqual([]);
+  });
+
+  it("takes a file on GitHub from its raw content", () => {
+    expect(rawUrl("https://github.com/PEtab-dev/petab-benchmark-problems/blob/c44d5ede/problems/Boehm/problem.yaml")).toBe(
+      "https://raw.githubusercontent.com/PEtab-dev/petab-benchmark-problems/c44d5ede/problems/Boehm/problem.yaml",
+    );
+    expect(rawUrl("https://example.org/problem.yaml")).toBe("https://example.org/problem.yaml");
+  });
+
+  it("fetches the YAML and the files it names beside it", async () => {
+    const base = "https://example.org/Boehm/";
+    const { get, asked } = host({
+      [`${base}problem.yaml`]: YAML,
+      [`${base}parameters.tsv`]: "parameterId",
+      [`${base}models/model.xml`]: "<sbml/>",
+      [`${base}measurements.tsv`]: "observableId",
+      [`${base}more%20measurements.tsv`]: "observableId",
+      [`${base}observables.tsv`]: "observableId",
+    });
+    const progress = [];
+    const entries = await readUrl(` ${base}problem.yaml `, { fetch: get, onProgress: (done, total) => progress.push(`${done}/${total}`) });
+    const { files, yaml } = problemFiles(entries);
+    expect(yaml).toBe("problem.yaml");
+    expect(Object.keys(files).sort()).toEqual(["measurements.tsv", "models/model.xml", "more measurements.tsv", "observables.tsv", "parameters.tsv", "problem.yaml"]);
+    expect(files["models/model.xml"]).toBe("<sbml/>");
+    expect(asked).toHaveLength(6);
+    expect(progress.at(0)).toBe("0/5");
+    expect(progress.at(-1)).toBe("5/5");
+  });
+
+  it("unpacks a zip, whatever its link is named", async () => {
+    const zip = zipSync({ "Boehm/problem.yaml": strToU8("format_version: 2.0.0"), "Boehm/model.xml": strToU8("<sbml/>") });
+    const { get } = host({ "https://example.org/download?id=1": zip });
+    const { files } = problemFiles(await readUrl("https://example.org/download?id=1", { fetch: get }));
+    expect(Object.keys(files).sort()).toEqual(["model.xml", "problem.yaml"]);
+  });
+
+  it("says which file could not be fetched, and refuses what is no link of the web", async () => {
+    const { get } = host({ "https://example.org/problem.yaml": YAML });
+    await expect(readUrl("https://example.org/problem.yaml", { fetch: get })).rejects.toThrow(/parameters\.tsv could not be fetched: HTTP 404 from example\.org/);
+    const offline = async () => {
+      throw new TypeError("Failed to fetch");
+    };
+    await expect(readUrl("https://example.org/problem.yaml", { fetch: offline })).rejects.toThrow(/does not permit reads from another site/);
+    await expect(readUrl("problem.yaml", { fetch: get })).rejects.toThrow(UploadError);
+    await expect(readUrl("file:///problem.yaml", { fetch: get })).rejects.toThrow(/no link of the web/);
   });
 });

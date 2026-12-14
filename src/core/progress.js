@@ -82,10 +82,10 @@ export function progressSpec(traces, { best, width = 640, height = 300 } = {}) {
         id: "objective",
         row: 0,
         column: 0,
-        x: { label: "iteration", min: 0, max: last, ticks: iterationTicks(last) },
+        x: { label: "Iteration", min: 0, max: last, ticks: iterationTicks(last) },
         y: log
-          ? { label: "objective", scale: "log", grid: true, max_decades: decades(values) }
-          : { label: "objective", scale: "linear", grid: true },
+          ? { label: "Objective", scale: "log", grid: true, max_decades: decades(values) }
+          : { label: "Objective", scale: "linear", grid: true },
         legend: Array.from(traces).length <= LEGEND_MOST,
         legend_loc: "upper_right",
         elements,

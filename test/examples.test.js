@@ -1,7 +1,7 @@
 // The examples of the dashboard: every one of the index has its folder with its YAML, its README
 // and its license, and loads with the files of its folder.
 
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -16,6 +16,13 @@ describe("the examples", () => {
       expect(existsSync(path.join(DIR, id, yaml))).toBe(true);
       expect(existsSync(path.join(DIR, id, "README.md"))).toBe(true);
       expect(readdirSync(path.join(DIR, id)).some((name) => /^LICENSE/.test(name))).toBe(true);
+    }
+  });
+
+  it("give the count of the rows of their measurement table", () => {
+    for (const { id, measurements } of EXAMPLES) {
+      const rows = readFileSync(path.join(DIR, id, "measurements.tsv"), "utf8").split(/\r?\n/).filter(Boolean).length - 1;
+      expect(measurements, id).toBe(rows);
     }
   });
 

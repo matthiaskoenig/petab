@@ -7,7 +7,7 @@ import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
 import { EngineError } from "../src/engine.js";
-import { createStore, linkedProblem, problemLink } from "../src/store.js";
+import { createStore, linkedProblem, linkTitle, problemLink } from "../src/store.js";
 import { BOEHM, fakeEngine } from "./helpers.js";
 
 const file = (name, text) => new File([text], name);
@@ -220,6 +220,43 @@ describe("the store", () => {
     expect(store.state.busy).toBeNull();
     expect(await store.openBenchmark("Froehlich_CellSystems2018")).toBe(false);
     expect(store.state.error.message).toMatch(/no encoding in PEtab v2/);
+  });
+
+  it("downloads the problem behind a link, its YAML and the files it names, and links to it", async () => {
+    const engine = fakeEngine();
+    const stages = [];
+    const site = {
+      "https://example.org/Boehm/problem.yaml": "format_version: 2.0.0\nparameter_files:\n- parameters.tsv\nmodel_files:\n  m:\n    location: model.xml\n",
+      "https://example.org/Boehm/parameters.tsv": "parameterId",
+      "https://example.org/Boehm/model.xml": "<sbml/>",
+    };
+    const store = createStore({
+      engine,
+      fetch: async (url) => {
+        stages.push(store.state.stage);
+        const text = site[url];
+        return text === undefined ? { ok: false, status: 404 } : { ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode(text).buffer };
+      },
+    });
+    const url = "https://example.org/Boehm/problem.yaml";
+    expect(await store.openUrl(url)).toBe(true);
+    expect(stages[0]).toBe("Downloading problem.yaml");
+    expect(Object.keys(engine.opened[0].files).sort()).toEqual(["model.xml", "parameters.tsv", "problem.yaml"]);
+    const { problem } = store.state;
+    expect(problem).toMatchObject({ source: "url", title: "Boehm", url });
+    expect(problemLink(problem)).toBe(`?url=${encodeURIComponent(url)}`);
+    expect(linkedProblem(problemLink(problem))).toEqual({ kind: "url", id: url });
+    expect(await store.openUrl("https://example.org/none/problem.yaml")).toBe(false);
+    expect(store.state.error).toEqual({ title: "The link holds no PEtab problem", message: "problem.yaml could not be fetched: HTTP 404 from example.org." });
+    expect(store.state.busy).toBeNull();
+  });
+
+  it("names a problem behind a link by its YAML, else by its folder or its zip", () => {
+    expect(linkTitle("https://example.org/a/Boehm.yaml", "Boehm.yaml")).toBe("Boehm");
+    expect(linkTitle("https://example.org/a/Boehm/problem.yaml", "problem.yaml")).toBe("Boehm");
+    expect(linkTitle("https://github.com/o/r/blob/c44d5ede/problems/Boehm_JProteomeRes2014/v2/problem.yaml", "problem.yaml")).toBe("Boehm_JProteomeRes2014");
+    expect(linkTitle("https://example.org/Boehm%202014.zip", "problem.yaml")).toBe("Boehm 2014");
+    expect(linkTitle("https://example.org/problem.yaml", "problem.yaml")).toBe("Problem from a link");
   });
 
   it("opens the problem a link of the page names", async () => {

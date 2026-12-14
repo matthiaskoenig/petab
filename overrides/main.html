@@ -1,0 +1,11 @@
+{#- The icons of the dashboard (docs/images/, copies of src/assets/brand/) beside the ICO, which
+    the theme links as the favicon: the mark as SVG, which follows the colour scheme of the
+    browser, the touch icon of iOS and the colour of the browser chrome, canvas light and dark,
+    as the page of the dashboard has them. -#}
+{% extends "base.html" %}
+{% block extrahead %}
+  <link rel="icon" href="{{ 'images/favicon.svg' | url }}" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="{{ 'images/apple-touch-icon.png' | url }}">
+  <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121416" media="(prefers-color-scheme: dark)">
+{% endblock %}

@@ -80,9 +80,18 @@ const texts = computed(() => markRaw(searchIndex(problem.value.index.tables)));
 const found = computed(() => (words.value.length > 0 ? markRaw(searchTables(texts.value, words.value)) : null));
 
 // what the problem is
-const kind = computed(() => ({ example: "Example", benchmark: "Benchmark collection", upload: "Your problem" })[problem.value.source]);
+const kind = computed(() => ({ example: "Example", benchmark: "Benchmark collection", upload: "Your problem", url: "From a link" })[problem.value.source]);
 const benchmark = computed(() => problem.value.benchmark);
 const status = computed(() => (benchmark.value ? statusOf(benchmark.value) : null));
+
+/** The host of a link, the link itself where it is none. */
+function hostOf(link) {
+  try {
+    return new URL(link).host;
+  } catch {
+    return link;
+  }
+}
 
 const byline = computed(() => {
   if (problem.value.example) return problem.value.example.citation;
@@ -90,6 +99,7 @@ const byline = computed(() => {
     const { author, journal, year } = citationOf(benchmark.value.id);
     return [author, journal, year].filter(Boolean).join(" · ");
   }
+  if (problem.value.url) return `Downloaded from ${hostOf(problem.value.url)}`;
   return "Opened from the files of this machine";
 });
 
@@ -113,6 +123,7 @@ const source = computed(() => {
       note: converted ? "PEtab v1 in the collection, converted to PEtab v2 by sbmlsim" : "its PEtab v2 encoding, downloaded from GitHub",
     };
   }
+  if (problem.value.url) return { label: problem.value.url, href: problem.value.url, note: "the link it was opened from" };
   return { label: "the files you opened", note: "they stay on this machine" };
 });
 
@@ -224,7 +235,7 @@ const notes = computed(() => {
     <header class="head">
       <div class="head-text">
         <p class="kicker">
-          <span class="badge" :class="problem.source === 'upload' ? '' : 'accent'">{{ kind }}</span>
+          <span class="badge" :class="problem.source === 'upload' || problem.source === 'url' ? '' : 'accent'">{{ kind }}</span>
           <span v-if="status" class="badge" :class="status.tone" :title="status.text">{{ status.label }}</span>
         </p>
         <h1>{{ problem.title }}</h1>
