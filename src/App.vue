@@ -117,22 +117,19 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
           <img class="mark theme-dark" :src="markDark" alt="" width="32" height="32" />
           <span class="brand-name">PEtab</span>
         </div>
-        <p v-if="!state.problem" class="tagline">
-          explore and fit <a :href="PETAB_URL" target="_blank" rel="noopener">PEtab</a> problems in your browser
-        </p>
-        <div v-else class="current" :title="state.problem.title">
+        <div v-if="state.problem" class="current" :title="state.problem.title">
           <span class="current-title">{{ state.problem.title }}</span>
           <span class="chips">
             <span v-for="[value, label] in chips" :key="label" class="chip"><b>{{ value.toLocaleString("en") }}</b> {{ label }}</span>
           </span>
         </div>
         <div class="top-actions">
-          <a class="top-link hide-narrow" :href="PETAB_URL" target="_blank" rel="noopener" title="The PEtab standard (a new tab)"
-            data-testid="petab-standard">
-            <Icon name="external" /><span>PEtab standard</span>
+          <a class="top-link" :href="PETAB_URL" target="_blank" rel="noopener" title="The PEtab standard (a new tab)"
+            aria-label="The PEtab standard" data-testid="petab-standard">
+            <Icon name="external" /><span class="hide-narrow">PEtab standard</span>
           </a>
           <a class="top-link" :href="DOCUMENTATION_URL" target="_blank" rel="noopener" title="The documentation of the dashboard (a new tab)"
-            data-testid="documentation">
+            aria-label="Documentation" data-testid="documentation">
             <Icon name="book" /><span class="hide-narrow">Documentation</span>
           </a>
           <button v-if="state.problem" class="top-link" type="button" :disabled="state.busy !== null"
@@ -252,25 +249,6 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   white-space: nowrap;
 }
 
-.tagline {
-  min-width: 0;
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.875rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tagline a {
-  color: inherit;
-  text-decoration-color: var(--accent);
-  text-underline-offset: 0.2em;
-}
-
-.tagline a:hover {
-  color: var(--text);
-}
 
 .current {
   display: flex;
@@ -457,10 +435,6 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
     gap: 0.5rem 0.75rem;
   }
 
-  .tagline {
-    display: none;
-  }
-
   .current {
     order: 3;
     flex-basis: 100%;
@@ -492,12 +466,6 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   }
 
   .hide-narrow {
-    display: none;
-  }
-}
-
-@media (min-width: 761px) and (max-width: 900px) {
-  .tagline {
     display: none;
   }
 }

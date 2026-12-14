@@ -10,6 +10,9 @@ copyright = "Copyright &copy; 2026 Matthias König"
 repo_url = "https://github.com/matthiaskoenig/petab"
 repo_name = "matthiaskoenig/petab"
 edit_uri = "edit/main/docs/"
+# the identity of the dashboard, which is the one of sbmlsim-core: its palette and its fonts
+# (Public Sans, JetBrains Mono, self-hosted) in docs/stylesheets/brand.css
+extra_css = ["stylesheets/brand.css"]
 
 nav = [
   { "Overview" = "index.md" },
@@ -25,9 +28,12 @@ nav = [
 
 [project.theme]
 language = "en"
-# the mark of sbmlsim-core, the engine of the dashboard, which its header shows as well
+# the mark of sbmlsim-core, the engine of the dashboard, which its header shows as well, light
+# and dark (overrides/partials/logo.html); the fonts are self-hosted, so the theme loads none
 logo = "images/mark.svg"
 favicon = "images/favicon.ico"
+font = false
+custom_dir = "overrides"
 features = [
   "content.action.edit",
   "content.code.copy",
@@ -49,12 +55,16 @@ toggle.name = "Switch to light mode"
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to dark mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
 scheme = "slate"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to system preference"
 
