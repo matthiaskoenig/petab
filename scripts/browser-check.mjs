@@ -1,7 +1,7 @@
 // The end-to-end check of the dashboard in a real browser: the built app (`npm run build`) served
 // from a sub-path, driven in headless Chrome over the DevTools protocol. It opens Boehm on its
 // page of the overview and the tables, filters them by a search and clears it, fits it from two
-// starts, checks that the results show the eight plots of the fit report in their
+// starts, which leads on to its results and the analyses of its best fit, checks that the results show the eight plots of the fit report in their
 // groups and its noise parameters marked with a row per error group, expands a plot to the full
 // window and closes it with Escape, downloads a plot as SVG and as PNG, and draws the report in
 // the dark theme and on a narrow screen, the footer pinned to the bottom of the window, the texts of the costs and the parameters inside their
@@ -48,6 +48,13 @@ const TEXTS_CUT = `[...document.querySelectorAll("[data-plot=cost] svg.sbmlsim-f
 /** Whether the footer, with the name of the page, is pinned to the bottom of the window at the
  * top, the middle and the end of the page, and the page ends above it. */
 const FOOTER_PINNED = `(() => { const footer = document.querySelector("[data-testid=app-footer]"); const pinned = () => { const box = footer.getBoundingClientRect(); return box.height > 0 && Math.abs(box.bottom - innerHeight) <= 1 && footer.textContent.includes("PEtab dashboard"); }; const ok = [0, 0.5, 1].every((at) => { scrollTo(0, at * (document.documentElement.scrollHeight - innerHeight)); return pinned(); }); const end = document.querySelector("main").getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1; scrollTo(0, 0); return ok && end && document.documentElement.scrollHeight > innerHeight; })()`;
+
+/** The documentation of the dashboard (`src/docs.js`). */
+const DOCUMENTATION_URL = "https://matthiaskoenig.github.io/sbmlsim-core/petab_dashboard/";
+
+/** The links to the documentation in the header, the page which opens a problem and the footer,
+ * each in a new tab, and a header of one row which does not reach out of the window. */
+const DOCUMENTED = `(() => { const links = [...document.querySelectorAll("a")].filter((a) => a.getAttribute("href") === ${JSON.stringify(DOCUMENTATION_URL)}); const places = ["header.top", ".intro", "[data-testid=app-footer]"].map((s) => links.some((a) => a.closest(s))); const top = document.querySelector("header.top"); const actions = top.querySelector(".top-actions").getBoundingClientRect(); return places.every(Boolean) && links.every((a) => a.target === "_blank" && a.rel === "noopener") && top.scrollWidth <= top.clientWidth && actions.right <= innerWidth && actions.height < 40; })()`;
 
 /** The plots whose SVG is drawn narrower than it is shown, its text scaled up. */
 const DRAWN_NARROWER = `[...document.querySelectorAll(".plot")].filter((p) => { const svg = p.querySelector("svg.sbmlsim-figure"); return !svg || Number(svg.getAttribute("width")) < svg.getBoundingClientRect().width - 1; }).map((p) => p.dataset.plot)`;
@@ -249,6 +256,8 @@ async function main() {
     await page.send("Page.navigate", { url: `${origin}${BASE}` });
     await until(`${button("Open")}`, "the examples");
     step("the app loads under a sub-path");
+    await until(DOCUMENTED, "the links to the documentation");
+    step("the header, the page which opens a problem and the footer link the documentation");
 
     await click(button("Open"));
     await until(`[...document.querySelectorAll("[role=tab]")].find((t) => t.textContent.includes("Fit") && !t.disabled)`, "the problem to open");
@@ -266,6 +275,10 @@ async function main() {
     await evaluate(`(() => { const input = document.querySelector("input[name=starts]"); input.value = "2"; input.dispatchEvent(new Event("input")); document.querySelector("form").requestSubmit(); return true; })()`);
     await until(`${button("See the results")}`, "the fit");
     step("Boehm opens and fits from two starts");
+    // a finished fit leads on to its results and to the analyses of its best fit
+    const nexts = await evaluate(`[...document.querySelectorAll(".result-link button")].map((b) => b.textContent.trim())`);
+    if (nexts.join("|") !== "Identifiability|Sensitivity|See the results") throw new Error(`the fit leads on to ${nexts.join(", ")}`);
+    step("the finished fit leads on to the results, the identifiability and the sensitivity");
 
     await click(`[...document.querySelectorAll("button")].find((b) => b.textContent.includes("See the results"))`);
     const groups = await until(
@@ -343,13 +356,19 @@ async function main() {
     step("the plots fit a narrow screen");
     await until(FOOTER_PINNED, "the footer pinned to the bottom of a narrow screen");
     step("the footer is pinned to the bottom of a narrow screen");
+    // the header of an open problem on a narrow screen: one row, in the window, with the link
+    await until(`(() => { const top = document.querySelector("header.top"); return top.scrollWidth <= top.clientWidth && top.querySelector("[data-testid=documentation]").getBoundingClientRect().right <= innerWidth; })()`, "the header of a narrow screen");
+    step("the header of a narrow screen keeps the link to the documentation in the window");
 
     // the analyses at the best fit, on the narrow screen in the dark theme
     const tab = (key) => click(`document.getElementById("tab-${key}")`);
     // no black and no ink of the light theme, such as the error bars of bars, on the dark page
     const fitsNarrow = `document.documentElement.scrollWidth <= 390 && document.querySelectorAll(".plot svg.sbmlsim-figure [fill='#000000'], .plot svg.sbmlsim-figure [stroke='#000000']").length === 0
       && [...document.querySelectorAll(".plot svg.sbmlsim-figure .sbmlsim-element path")].every((path) => getComputedStyle(path).stroke !== "rgb(27, 31, 36)")`;
-    await tab("identifiability");
+    // the end of the results leads on to the identifiability, shown from its top
+    await tab("results");
+    await click(`[...document.querySelectorAll("section.next button")].find((b) => b.textContent.trim() === "Identifiability")`);
+    await until(`document.getElementById("tab-identifiability").getAttribute("aria-selected") === "true" && scrollY === 0`, "the identifiability from its top");
     await until(`document.querySelector("[data-plot=correlation] svg.sbmlsim-figure")`, "the correlations of the Fisher information");
     const point = await evaluate(`document.querySelector(".point").textContent`);
     if (!point.includes("best fit")) throw new Error(`the analyses are not at the best fit: ${point}`);

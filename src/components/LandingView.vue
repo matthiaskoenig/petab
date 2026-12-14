@@ -7,6 +7,7 @@ import { computed, inject, ref } from "vue";
 import { BENCHMARK, citationOf, COLLECTION, formatBytes, statusOf } from "../core/benchmark.js";
 import { EXAMPLES } from "../core/examples.js";
 import { highlight, matches, terms } from "../core/search.js";
+import { DOCUMENTATION_URL } from "../docs.js";
 import Icon from "./Icon.vue";
 
 const store = inject("store");
@@ -141,6 +142,8 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
           Open an example, a problem of the PEtab benchmark collection or your own problem of PEtab v2. Its overview and its
           linked tables are one search away, and a fit runs the engine of sbmlsim-core on the workers of this page.
           The problems of the collection are downloaded from GitHub; your own files never leave your machine.
+          The <a :href="DOCUMENTATION_URL" target="_blank" rel="noopener">documentation</a> says what the dashboard does
+          and how it runs.
         </p>
       </div>
       <button v-if="state.problem && !opening" class="button" type="button" @click="state.view = 'problem'">

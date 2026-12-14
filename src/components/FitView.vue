@@ -17,6 +17,12 @@ const settings = state.settings;
 const defaults = computed(() => state.problem.summary.defaults);
 const parameters = computed(() => state.problem.summary.parameters.length);
 const fitting = computed(() => state.busy === "fitting");
+
+/** The analyses of the best fit, which a finished fit leads on to. */
+const NEXT = [
+  { view: "identifiability", label: "Identifiability", title: "The Fisher information and the profiles at the best fit" },
+  { view: "sensitivity", label: "Sensitivity", title: "The global sensitivity over the bounds of the parameters" },
+];
 const evolution = computed(() => settings.algorithm === "differentialEvolution");
 const mutationFixed = computed(() => String(settings.mutation ?? "").trim() !== "");
 const changed = computed(() => changedAdvanced(settings));
@@ -267,6 +273,9 @@ const startRows = computed(() => {
           </table>
         </div>
         <div v-if="state.result && !fitting" class="result-link">
+          <button v-for="next in NEXT" :key="next.view" class="button" type="button" :title="next.title" @click="state.view = next.view">
+            {{ next.label }}<Icon name="forward" />
+          </button>
           <button class="button primary" type="button" @click="state.view = 'results'">See the results<Icon name="forward" /></button>
         </div>
       </div>
@@ -423,9 +432,12 @@ const startRows = computed(() => {
   margin-left: 0.3rem;
 }
 
+/* the results and the analyses of the best fit, which a finished fit leads on to */
 .result-link {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 0.5rem;
 }
 
 @media (max-width: 960px) {

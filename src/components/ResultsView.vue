@@ -17,6 +17,18 @@ import PlotDialog from "./PlotDialog.vue";
 import PlotGrid from "./PlotGrid.vue";
 
 const { state } = inject("store");
+
+/** The analyses of the best fit, which the results lead on to. */
+const NEXT = [
+  { view: "identifiability", label: "Identifiability", text: "the Fisher information, the correlations and the profiles at the best fit" },
+  { view: "sensitivity", label: "Sensitivity", text: "the global sensitivity of the objective and the observables over the bounds" },
+];
+
+/** Shows the view of an analysis from its top. */
+function analyse(view) {
+  state.view = view;
+  window.scrollTo({ top: 0 });
+}
 providePlots(() => state.problem.title);
 const result = computed(() => state.result);
 const summary = computed(() => state.problem.summary);
@@ -295,6 +307,18 @@ function download() {
       <PlotGrid :figures="group.figures" />
     </section>
 
+    <section class="card next" aria-labelledby="next-title">
+      <div class="next-text">
+        <h2 id="next-title">Analyse the best fit</h2>
+        <p v-for="next in NEXT" :key="next.view"><b>{{ next.label }}</b>: {{ next.text }}.</p>
+      </div>
+      <div class="next-actions">
+        <button v-for="(next, k) in NEXT" :key="next.view" class="button" :class="{ primary: k === 0 }" type="button" @click="analyse(next.view)">
+          {{ next.label }}<Icon name="forward" />
+        </button>
+      </div>
+    </section>
+
   </div>
 </template>
 
@@ -303,6 +327,40 @@ function download() {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
+}
+
+/* the analyses of the best fit, which the results lead on to: their text left, their buttons
+   right, one below the other on a narrow screen */
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 1rem;
+}
+
+.next h2 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.next p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.next p b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .metrics {
