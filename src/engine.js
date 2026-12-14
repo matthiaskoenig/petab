@@ -2,8 +2,6 @@
 // analyses a point of it and cancels what runs. One request at a time; the worker is made at the
 // first one.
 
-import { runtimeUrl } from "./runtime.js";
-
 /**
  * A refusal of the worker, with the name of the error (`PetabError`, ...) and its message;
  * `lost` for a worker which stopped, and with it the problem it had open.
@@ -78,8 +76,6 @@ export class Engine {
     return this.request(
       {
         kind: "open",
-        hostUrl: runtimeUrl("sbmlsim-core.js"),
-        runtimeUrl: runtimeUrl(),
         files,
         yaml,
         workers,

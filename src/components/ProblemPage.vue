@@ -19,7 +19,7 @@ const problem = computed(() => state.problem);
 const busy = computed(() => state.busy !== null);
 
 /** The repository of the examples of the dashboard. */
-const EXAMPLES_URL = "https://github.com/matthiaskoenig/sbmlsim-core/tree/develop/apps/petab-dashboard/examples";
+const EXAMPLES_URL = "https://github.com/matthiaskoenig/petab/tree/main/examples";
 
 // the search: the text of the field, and its words once the typing paused
 const query = ref("");

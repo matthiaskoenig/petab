@@ -63,6 +63,11 @@ describe("the threshold of a profile", () => {
     expect(normalQuantile(0.005)).toBeCloseTo(-2.575829, 6);
   });
 
+  it("takes the quantiles of the far tails, beyond five of their r (AS 241 of Python's NormalDist)", () => {
+    expect(normalQuantile(1e-20)).toBeCloseTo(-9.262340089798405, 12);
+    expect(normalQuantile(1 - 1e-15)).toBeCloseTo(7.941444487415977, 6);
+  });
+
   it("rises by the chi-squared quantile of one degree of freedom", () => {
     expect(profileDelta(0.95)).toBeCloseTo(3.841459, 5);
     expect(profileDelta(0.99)).toBeCloseTo(6.634897, 5);

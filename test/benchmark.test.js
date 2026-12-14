@@ -1,5 +1,6 @@
 // The problems of the PEtab benchmark collection: the index which `scripts/petab_benchmark.py
-// index` writes agrees with the pinned commit and the baseline of the tests in Rust, and a problem
+// index` writes agrees with the pinned commit and the baseline of the tests of sbmlsim-core
+// (`benchmark/baseline.json`, which `scripts/petab_benchmark.py baseline` writes), and a problem
 // is downloaded file by file from GitHub or from the conversions beside the page, with errors a
 // reader can act on.
 
@@ -19,11 +20,10 @@ import {
   sourceUrl,
   statusOf,
 } from "../src/core/benchmark.js";
-import { ROOT } from "./helpers.js";
+import { APP } from "./helpers.js";
 
-const baseline = JSON.parse(readFileSync(path.join(ROOT, "crates", "petab", "tests", "data", "benchmark_baseline.json"), "utf8"));
-const rust = readFileSync(path.join(ROOT, "crates", "petab", "tests", "benchmark.rs"), "utf8");
-const script = readFileSync(path.join(ROOT, "scripts", "petab_benchmark.py"), "utf8");
+const baseline = JSON.parse(readFileSync(path.join(APP, "benchmark", "baseline.json"), "utf8"));
+const script = readFileSync(path.join(APP, "scripts", "petab_benchmark.py"), "utf8");
 
 /** A fetch which answers from texts by URL, failing for the rest as a server or the network does. */
 function fakeFetch(texts, { status = 404, offline = false } = {}) {
@@ -40,9 +40,8 @@ function fakeFetch(texts, { status = 404, offline = false } = {}) {
 const entry = (id) => BENCHMARK.find((problem) => problem.id === id);
 
 describe("the index of the benchmark collection", () => {
-  it("is of the commit of the tests in Rust and of the download", () => {
+  it("is of the commit of the tests of sbmlsim-core and of the download", () => {
     expect(COLLECTION.commit).toBe(baseline.suite_commit);
-    expect(rust).toContain(`const COMMIT: &str = "${COLLECTION.commit}";`);
     expect(script).toContain(`COMMIT = "${COLLECTION.commit}"`);
     expect(COLLECTION.repository).toBe("PEtab-dev/petab-benchmark-problems");
   });
@@ -62,7 +61,7 @@ describe("the index of the benchmark collection", () => {
     }
   });
 
-  it("marks the problems by their outcome in the tests in Rust, the excluded one not tested", () => {
+  it("marks the problems by their outcome in the tests of sbmlsim-core, the excluded one not tested", () => {
     for (const [id, failure] of Object.entries(baseline.expected_failures)) {
       expect(entry(id)).toMatchObject({ status: failure.status, reason: failure.reason });
     }
@@ -82,7 +81,7 @@ describe("the index of the benchmark collection", () => {
     expect(filesUrl(boehm)).toBe(`https://raw.githubusercontent.com/PEtab-dev/petab-benchmark-problems/${COLLECTION.commit}/problems/Boehm_JProteomeRes2014/v2/`);
     expect(sourceUrl(boehm)).toMatch(/\/tree\/c44d5ede[0-9a-f]+\/problems\/Boehm_JProteomeRes2014\/v2$/);
     const bachmann = entry("Bachmann_MSB2011");
-    expect(filesUrl(bachmann, "/sbmlsim-core/petab_app/")).toBe("/sbmlsim-core/petab_app/benchmark/Bachmann_MSB2011/");
+    expect(filesUrl(bachmann, "/petab/")).toBe("/petab/benchmark/Bachmann_MSB2011/");
     expect(filesUrl(bachmann, "./")).toBe("./benchmark/Bachmann_MSB2011/");
     expect(sourceUrl(bachmann)).toMatch(/problems\/Bachmann_MSB2011\/v1$/);
   });

@@ -7,7 +7,7 @@ import path from "node:path";
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { createFitPlots, loadPlot } from "../../../js/plot.mjs";
+import { createFitPlots, loadPlot } from "sbmlsim-core/plot";
 import { noiseParameters } from "../src/core/noise.js";
 import { REPORT_GROUPS, REPORT_PLOTS, remembered, reportFigures, reportInputs } from "../src/core/report.js";
 import { exampleTables, runtimeDir } from "./helpers.js";
@@ -161,7 +161,7 @@ describe("reportInputs", () => {
   });
 
   it("leaves out the residuals by error group of measurements whose noise estimates nothing", () => {
-    const { summary: grouped, evaluation: at, noise } = errorModel;
+    const { summary: grouped, evaluation: at } = errorModel;
     const tables = { ...grouped.tables, observables: { ...grouped.tables.observables, rows: grouped.tables.observables.rows.map((row, k) => (k === 0 ? { ...row, noiseFormula: "sd" } : row)) } };
     const fixed = grouped.tables.observables.rows[0].observableId;
     const kept = grouped.tables.measurements.rows.map(({ observableId }) => observableId !== fixed);
@@ -194,7 +194,7 @@ describe("reportInputs", () => {
 
 const runtime = runtimeDir();
 
-describe.skipIf(runtime === null)("reportFigures through plot.wasm", () => {
+describe("reportFigures through plot.wasm", () => {
   let plot;
   let fitPlots;
 

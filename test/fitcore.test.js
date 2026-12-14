@@ -1,5 +1,5 @@
-// The engine side of the dashboard against the runtime of the build and the inline host, as the
-// worker of the page runs it: every example opens within its reference, one fits from two starts
+// The engine side of the dashboard against sbmlsim-core, the modules and the runtime of its npm
+// package, as the worker of the page runs it: every example opens within its reference, one fits from two starts
 // with the cost of every step and the dense curves of its best point, stops when it is cancelled,
 // analyses a point (the Fisher information, the profiles with their points as they come, the
 // global sensitivity with its progress), and an upload which is not a problem of PEtab v2 is
@@ -7,16 +7,18 @@
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import vm from "node:vm";
-import { Worker } from "node:worker_threads";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { FIT_CONVERGED } from "../../../js/fitproblem.mjs";
+import { createRuntime } from "sbmlsim-core";
+import { createCompiler } from "sbmlsim-core/compile";
+import { FIT_CONVERGED } from "sbmlsim-core/fitproblem";
+import { openPetab } from "sbmlsim-core/petab";
+import { createPool } from "sbmlsim-core/pool";
 import { CONVERGED, createSession, openProblem, runFit } from "../src/core/fitcore.js";
 import { measurementGroups, noiseGroups, noiseParameters } from "../src/core/noise.js";
 import { defaultSettings, fitRequest } from "../src/core/settings.js";
 import EXAMPLES from "../examples/index.json";
-import { ROOT, exampleFiles, runtimeDir } from "./helpers.js";
+import { createWorker, exampleFiles, runtimeDir } from "./helpers.js";
 
 const runtime = runtimeDir();
 
@@ -24,15 +26,14 @@ it("counts a run as converged at the statuses of FIT_CONVERGED of the host", () 
   expect([...CONVERGED]).toEqual([...FIT_CONVERGED]);
 });
 
-describe.skipIf(runtime === null)("the fit of the dashboard", () => {
-  let core;
+/** The host of sbmlsim-core, as the worker of the page gives it to `core/fitcore.js`. */
+const core = { createCompiler, createPool, createRuntime, openPetab };
+
+describe("the fit of the dashboard", () => {
   let wasm;
   const opened = [];
 
   beforeAll(() => {
-    const script = readFileSync(path.join(ROOT, "python", "sbmlsim_core", "web", "sbmlsim-core.js"), "utf8");
-    vm.runInThisContext(script, { filename: "sbmlsim-core.js" });
-    core = globalThis.sbmlsimCore;
     wasm = Object.fromEntries(
       ["engine", "mathlib", "compiler"].map((name) => [name, readFileSync(path.join(runtime, `${name}.wasm`))]),
     );
@@ -49,7 +50,7 @@ describe.skipIf(runtime === null)("the fit of the dashboard", () => {
       files,
       yaml: "problem.yaml",
       workers: 2,
-      createWorker: () => new Worker(core.WORKER_SOURCE, { eval: true }),
+      createWorker,
     });
     opened.push(problem);
     return problem;
@@ -167,7 +168,7 @@ describe.skipIf(runtime === null)("the fit of the dashboard", () => {
   });
 
   it("keeps the problem of a session open when another is refused", async () => {
-    const session = createSession({ core, wasm, createWorker: () => new Worker(core.WORKER_SOURCE, { eval: true }) });
+    const session = createSession({ core, wasm, createWorker });
     try {
       const files = exampleFiles("Perelson_Science1996");
       await session.open({ files, yaml: "problem.yaml", workers: 2 });
@@ -182,7 +183,7 @@ describe.skipIf(runtime === null)("the fit of the dashboard", () => {
   });
 
   it("gives a failed start as a run with its error, and a result whose evaluation failed", async () => {
-    const session = createSession({ core, wasm, createWorker: () => new Worker(core.WORKER_SOURCE, { eval: true }) });
+    const session = createSession({ core, wasm, createWorker });
     try {
       await session.open({ files: exampleFiles("Boehm_JProteomeRes2014"), yaml: "problem.yaml", workers: 2 });
       const { problem } = session;
@@ -211,7 +212,7 @@ describe.skipIf(runtime === null)("the fit of the dashboard", () => {
   });
 
   it("predicts the dense curves of the best point of a fit, and keeps the fit where the prediction fails", async () => {
-    const session = createSession({ core, wasm, createWorker: () => new Worker(core.WORKER_SOURCE, { eval: true }) });
+    const session = createSession({ core, wasm, createWorker });
     try {
       await session.open({ files: exampleFiles("Perelson_Science1996"), yaml: "problem.yaml", workers: 2 });
       const result = await session.fit({ options: { starts: 1, maxIterations: 2 } });
@@ -237,7 +238,7 @@ describe.skipIf(runtime === null)("the fit of the dashboard", () => {
     let x;
 
     beforeAll(async () => {
-      session = createSession({ core, wasm, createWorker: () => new Worker(core.WORKER_SOURCE, { eval: true }) });
+      session = createSession({ core, wasm, createWorker });
       const { summary } = await session.open({ files: exampleFiles("Boehm_JProteomeRes2014"), yaml: "problem.yaml", workers: 2 });
       x = summary.parameters.map(({ nominal }) => nominal);
     });

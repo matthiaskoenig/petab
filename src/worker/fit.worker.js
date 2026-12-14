@@ -1,11 +1,30 @@
 // The worker a problem is opened, fitted and analysed in: it compiles the models and runs the
-// optimizer and the analyses, whose simulations run on a pool of workers of its own, so the page
-// stays responsive during a fit or an analysis. A module worker, as Vite serves it in development and builds it; the inline host of
-// sbmlsim-core, a classic script whose URL and the URL of the runtime the page sends with its
-// first message, runs in its global scope (an indirect eval, the `importScripts` of a module).
+// optimizer and the analyses, whose simulations run on a pool of workers of its own
+// (`pool.worker.js`), so the page stays responsive during a fit or an analysis. A module worker,
+// as Vite serves it in development and builds it, which runs the modules of the npm package of
+// sbmlsim-core and fetches the WebAssembly modules of the package, emitted as assets of the build.
 // What it runs is the session of `core/fitcore.js`; this file only carries the messages.
 
+import { createRuntime } from "sbmlsim-core";
+import { createCompiler } from "sbmlsim-core/compile";
+import { openPetab } from "sbmlsim-core/petab";
+import { createPool } from "sbmlsim-core/pool";
+import compilerWasm from "sbmlsim-core/runtime/compiler.wasm?url";
+import engineWasm from "sbmlsim-core/runtime/engine.wasm?url";
+import mathlibWasm from "sbmlsim-core/runtime/mathlib.wasm?url";
+
 import { createSession } from "../core/fitcore.js";
+
+/** The host of sbmlsim-core which `core/fitcore.js` runs. */
+const core = { createCompiler, createPool, createRuntime, openPetab };
+
+/** The WebAssembly modules of the engine, by their names in `core/fitcore.js`. */
+const WASM = { engine: engineWasm, mathlib: mathlibWasm, compiler: compilerWasm };
+
+/** A worker of the pool, which runs the worker of the package. */
+function createWorker() {
+  return new Worker(new URL("./pool.worker.js", import.meta.url), { name: "petab-pool", type: "module" });
+}
 
 /** How often the steps of a fit and the points of a profile are posted to the page, in milliseconds. */
 const FLUSH_MS = 100;
@@ -23,20 +42,14 @@ async function bytes(url) {
   return new Uint8Array(await answer.arrayBuffer());
 }
 
-/** The session, made once the host and the runtime loaded; a load which failed is tried again. */
-async function load({ hostUrl, runtimeUrl }) {
+/** The session, made once the runtime loaded; a load which failed is tried again. */
+async function load() {
   if (session) return session;
   post("stage", { text: "Loading the engine" });
-  const answer = await fetch(hostUrl);
-  if (!answer.ok) throw new Error(`${hostUrl} did not load (${answer.status})`);
-  // the script defines `sbmlsimCore` in the global scope, as `importScripts` would
-  (0, eval)(`${await answer.text()}\n//# sourceURL=${hostUrl}`);
-  const core = self.sbmlsimCore;
-  if (!core) throw new Error(`${hostUrl} is no inline build of sbmlsim-core`);
-  const [engine, mathlib, compiler] = await Promise.all(
-    ["engine", "mathlib", "compiler"].map((name) => bytes(new URL(`${name}.wasm`, runtimeUrl))),
+  const entries = await Promise.all(
+    Object.entries(WASM).map(async ([name, url]) => [name, await bytes(new URL(url, self.location.href))]),
   );
-  session = createSession({ core, wasm: { engine, mathlib, compiler } });
+  session = createSession({ core, wasm: Object.fromEntries(entries), createWorker });
   return session;
 }
 

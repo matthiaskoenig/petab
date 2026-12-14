@@ -1,49 +1,55 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 
+const require = createRequire(import.meta.url);
+
+/** The directory of the npm package sbmlsim-core, whose modules and runtime the dashboard runs. */
+const CORE = path.dirname(require.resolve("sbmlsim-core/package.json"));
+
 // The release of sbmlsim-core the dashboard is built with, shown in its footer: the version of
-// the JavaScript package of this repository, whose runtime the dashboard serves.
-const coreVersion = JSON.parse(readFileSync(new URL("../../js/package.json", import.meta.url), "utf8")).version;
+// the npm package it runs, as package-lock.json pins it.
+const coreVersion = JSON.parse(readFileSync(path.join(CORE, "package.json"), "utf8")).version;
 
-/** The root of the repository, whose docs/ hold the identity the dashboard wears. */
-const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-
-/** The licences which go with the files of the identity the build ships: the OFL of the fonts
- * beside them and the licence note of the mark beside it. */
-const LICENCES = {
-  "assets/fonts/OFL-PublicSans.txt": "docs/stylesheets/fonts/OFL-PublicSans.txt",
-  "assets/fonts/OFL-JetBrainsMono.txt": "docs/stylesheets/fonts/OFL-JetBrainsMono.txt",
-  "assets/brand/LICENSE-NOTE.txt": "docs/images/brand/LICENSE-NOTE.txt",
+/** The files of the build next to the ones they belong to: the licences of the fonts and of the
+ * mark of the identity, and the notices of the third-party code of the WebAssembly modules of
+ * sbmlsim-core (as text, which a static host serves as a page of its own). */
+const NOTICES = {
+  "assets/fonts/OFL-PublicSans.txt": "src/assets/fonts/OFL-PublicSans.txt",
+  "assets/fonts/OFL-JetBrainsMono.txt": "src/assets/fonts/OFL-JetBrainsMono.txt",
+  "assets/brand/LICENSE-NOTE.txt": "src/assets/brand/LICENSE-NOTE.txt",
+  "assets/THIRD_PARTY.txt": path.join(CORE, "runtime", "THIRD_PARTY.md"),
 };
 
-/** Emits the licences of `LICENCES` into the build. */
-function licences() {
+/** Emits the files of `NOTICES` into the build. */
+function notices() {
   return {
-    name: "petab-dashboard-licences",
+    name: "petab-dashboard-notices",
     apply: "build",
     generateBundle() {
-      for (const [fileName, source] of Object.entries(LICENCES)) {
-        this.emitFile({ type: "asset", fileName, source: readFileSync(path.join(ROOT, source)) });
+      for (const [fileName, source] of Object.entries(NOTICES)) {
+        this.emitFile({ type: "asset", fileName, source: readFileSync(path.resolve(source)) });
       }
     },
   };
 }
 
-// The app is served from a sub-path (the docs of GitHub Pages, `/sbmlsim-core/petab_app/`) and
-// from any static server, so every URL of the build is relative to its page. The mark, the
-// favicons and the fonts are the files of docs/ (docs/images/brand/, docs/stylesheets/fonts/),
-// which the build copies as files of their own, never inlined as data URIs: the fonts into
-// assets/fonts/ and the marks into assets/brand/, each with its licence.
+// The app is served from a sub-path (GitHub Pages, `/petab/`) and from any static server, so
+// every URL of the build is relative to its page. The mark, the favicons and the fonts
+// (src/assets/) are files of their own, never inlined as data URIs: the fonts in assets/fonts/
+// and the marks in assets/brand/, each with its licence. The WebAssembly modules of sbmlsim-core
+// are the files of its npm package, emitted as assets as well.
 export default defineConfig({
   base: "./",
-  plugins: [vue(), licences()],
+  plugins: [vue(), notices()],
   define: { __SBMLSIM_CORE_VERSION__: JSON.stringify(coreVersion) },
   worker: { format: "es" },
-  server: { fs: { allow: [ROOT] } },
+  // the modules of sbmlsim-core as they are published: their workers and WebAssembly modules are
+  // files of the package, which a prebundle would move away from them
+  optimizeDeps: { exclude: ["sbmlsim-core"] },
   build: {
     outDir: process.env.PETAB_DASHBOARD_OUT ?? "dist",
     emptyOutDir: true,

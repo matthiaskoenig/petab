@@ -5,7 +5,7 @@ import path from "node:path";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { loadPlot } from "../../../js/plot.mjs";
+import { loadPlot } from "sbmlsim-core/plot";
 import { progressSpec } from "../src/core/progress.js";
 import { runtimeDir } from "./helpers.js";
 
@@ -67,7 +67,7 @@ describe("progressSpec", () => {
   });
 
   const runtime = runtimeDir();
-  it.skipIf(runtime === null)("is drawn by plot.wasm, also of one start and with values which are no numbers", async () => {
+  it("is drawn by plot.wasm, also of one start and with values which are no numbers", async () => {
     const plot = await loadPlot(readFileSync(path.join(runtime, "plot.wasm")));
     for (const traces of [[[10, 4, 2], [8, 6]], [[3]], [[5, Number.NaN, 2], [Infinity]], Array.from({ length: 12 }, () => [3, 2, 1])]) {
       const svg = plot.render(progressSpec(traces, { best: 0 }));

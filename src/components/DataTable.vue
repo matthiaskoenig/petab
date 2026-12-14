@@ -5,7 +5,7 @@
 import { computed, nextTick, ref, watch } from "vue";
 
 import { cellSegments } from "../core/links.js";
-import { highlight } from "../core/search.js";
+import { highlight as markWords } from "../core/search.js";
 
 const props = defineProps({
   index: { type: Object, required: true },
@@ -75,7 +75,7 @@ function marks(column, value) {
 
 /** The pieces of a cell: its links, and in every piece the words of the search marked. */
 function segments(column, value) {
-  return cellSegments(props.index, props.table, column, value).map((piece) => ({ ...piece, parts: highlight(piece.text, props.words) }));
+  return cellSegments(props.index, props.table, column, value).map((piece) => ({ ...piece, parts: markWords(piece.text, props.words) }));
 }
 
 watch(

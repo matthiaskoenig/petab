@@ -1,23 +1,37 @@
 {
   "name": "petab-dashboard",
   "private": true,
-  "description": "The PEtab dashboard of the sbmlsim-core documentation: explore and fit a PEtab v2 problem in the browser",
+  "description": "The PEtab dashboard: explore and fit PEtab problems in the browser, on the engine of sbmlsim-core",
   "license": "MIT",
+  "homepage": "https://matthiaskoenig.github.io/petab/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/matthiaskoenig/petab.git"
+  },
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "assets": "node scripts/assets.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
     "dev": "vite",
-    "build": "node scripts/assets.mjs --check && vite build",
+    "build": "node scripts/benchmark.mjs --check && vite build",
     "preview": "vite preview",
+    "lint": "eslint .",
     "test": "vitest run",
     "check:browser": "node scripts/browser-check.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.4",
+    "sbmlsim-core": "^0.88.0",
     "vue": "^3.5.47"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@vitejs/plugin-vue": "^6.1.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
     "jsdom": "^31.1.0",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"

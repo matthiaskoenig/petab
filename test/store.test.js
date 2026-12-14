@@ -188,7 +188,7 @@ describe("the store", () => {
     const stages = [];
     const store = createStore({
       engine,
-      base: "/sbmlsim-core/petab_app/",
+      base: "/petab/",
       fetch: async (url) => {
         requested.push(url);
         stages.push(store.state.stage);
@@ -196,7 +196,7 @@ describe("the store", () => {
       },
     });
     expect(await store.openBenchmark("Bachmann_MSB2011")).toBe(true);
-    expect(requested.every((url) => url.startsWith("/sbmlsim-core/petab_app/benchmark/Bachmann_MSB2011/"))).toBe(true);
+    expect(requested.every((url) => url.startsWith("/petab/benchmark/Bachmann_MSB2011/"))).toBe(true);
     expect(stages[0]).toBe("Downloading Bachmann_MSB2011 from this site: 0 of 7 files");
     expect(engine.opened[0].yaml).toBe("problem.yaml");
     expect(Object.keys(engine.opened[0].files)).toContain("experiments.tsv");
