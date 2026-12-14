@@ -649,6 +649,13 @@ legend {
   margin-inline: auto;
 }
 
+/* a figure much wider than its box, or a matrix wider than it, is drawn at its size and scrolls
+   (FigureView.vue) */
+.figure.scrolls svg {
+  max-width: none;
+  margin-inline: 0;
+}
+
 .figure .charton-background rect {
   fill: transparent;
 }
@@ -681,6 +688,11 @@ legend {
 }
 
 .figure .charton-grid * {
+  stroke: var(--border);
+}
+
+/* the grid of the cells of a matrix of discs (`cells: "circle"`), in the rule of the page */
+.figure .sbmlsim-heatmap path[fill="none"] {
   stroke: var(--border);
 }
 
