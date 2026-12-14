@@ -96,11 +96,11 @@ onBeforeUnmount(() => {
   height: 100%;
 }
 
-/* a figure of the full window which its panels keep from filling its height is in its middle */
+/* a figure of the full window which its panels keep from filling its height starts at its top */
 .figure-frame.expanded .figure {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .figure-state {

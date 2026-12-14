@@ -20,8 +20,10 @@ const LEAST_SHARE = 0.7;
 /** The space between the panels of a grid as a share of a panel, `figure/1` without one. */
 const DEFAULT_SPACE = 0.3;
 
-/** A panel this many times as large as the builder's keeps the gaps of the builder in pixels. */
-const LARGER = 1.1;
+/** The space between two panels beyond the room of their axes and titles, in pixels: the one
+ * of the standalone goodness of fit of sbmlsim-fitplots between the label of a row and the title
+ * of the next, clearly wider than the one between a title and its panel. */
+const BREATH = 28;
 
 /** In the full window a panel is at most this many times as tall as the builder draws it. */
 const TALLEST = 1.25;
@@ -164,7 +166,7 @@ export function sizeFigure(spec, box, plot, build = null) {
   const wider = drawn.width - first.width;
   // in the full window the legends below grow the figure beyond the height of the window
   const taller = box.expanded ? drawn.height - first.height : 0;
-  if (wider <= 0.5 && taller <= 0.5) return squared(spaced(spec, first, plot), box, plot);
+  if (wider <= 0.5 && taller <= 0.5) return arranged(spec, first, box, plot);
   // the legends stay where the box puts them, which a figure narrowed by them would move below
   const sized = layoutSpec(spec, {
     narrow: box.width < NARROW,
@@ -172,19 +174,31 @@ export function sizeFigure(spec, box, plot, build = null) {
     width: Math.max(160, box.width - Math.max(0, wider)),
     ...(box.expanded ? { height: Math.max(160, box.height - Math.max(0, taller)) } : {}),
   });
-  return squared(spaced(spec, sized, plot), box, plot);
+  return arranged(spec, sized, box, plot);
 }
 
 /**
- * The spec of a grid whose gaps between the panels are the builder's in pixels: the space
- * between two panels is a share of a panel (`wspace`, `hspace`), so a grid drawn with larger
- * panels than the builder's would get gaps as much larger, 150 to 240 pixels in the full
- * window; a grid of panels about as large or smaller keeps its shares, which its axes grow where
- * they need it.
+ * The spec of a figure with the gaps of `spaced` and the square panels of `squared`: the
+ * gaps are shares of a panel, which squaring makes taller or lower, so the two take turns until
+ * the panels are square with the gaps in pixels.
+ */
+function arranged(builder, spec, box, plot) {
+  let out = spec;
+  for (let step = 0; step < 3; step += 1) out = squared(spaced(builder, out, plot), box, plot);
+  return out;
+}
+
+/**
+ * The spec of a grid whose gaps between the panels are those of the builder in pixels, and at
+ * least the room of the axes and titles between two panels and `BREATH`: the space between two
+ * panels is a share of a panel (`wspace`, `hspace`), so a grid drawn with larger panels than the
+ * builder's would get gaps as much larger, 150 to 240 pixels in the full window, and the rows of
+ * panels which the flow gives the label of their x axis (a builder labels the outer ones of a
+ * grid whose axes are shared, `layoutSpec`) would end at the title of the next row.
  *
  * @param {object} builder the spec of the builder
  * @param {object} spec the spec laid out for its box
- * @param {{geometry: (spec: object) => {plots: {rect: {width: number, height: number}}[]}}} plot the renderer
+ * @param {{geometry: (spec: object) => {plots: {rect: {x: number, y: number, width: number, height: number}}[]}}} plot the renderer
  * @returns {object} the spec
  */
 function spaced(builder, spec, plot) {
@@ -192,17 +206,23 @@ function spaced(builder, spec, plot) {
   if (rows === 1 && columns === 1) return spec;
   const panel = plot.geometry(builder).plots[0]?.rect;
   if (!panel) return spec;
-  const gap = {
-    wspace: (builder.grid.wspace ?? DEFAULT_SPACE) * panel.width,
-    hspace: (builder.grid.hspace ?? DEFAULT_SPACE) * panel.height,
+  // the room between the first two columns and rows without space: the axes and the title
+  const gaps = (plots) => ({
+    wspace: columns > 1 ? plots[1].rect.x - plots[0].rect.x - plots[0].rect.width : 0,
+    hspace: rows > 1 ? plots[columns].rect.y - plots[0].rect.y - plots[0].rect.height : 0,
+  });
+  const room = gaps(plot.geometry({ ...spec, grid: { ...spec.grid, wspace: 0, hspace: 0 } }).plots);
+  const wanted = {
+    wspace: Math.max((builder.grid.wspace ?? DEFAULT_SPACE) * panel.width, room.wspace + BREATH),
+    hspace: Math.max((builder.grid.hspace ?? DEFAULT_SPACE) * panel.height, room.hspace + BREATH),
   };
   let out = spec;
-  // the panels grow by the room the smaller gaps leave: a second step takes it up
+  // the panels change with the gaps: a second step takes it up
   for (let step = 0; step < 2; step += 1) {
     const { rect } = plot.geometry(out).plots[0];
     const grid = { ...out.grid };
-    if (columns > 1 && rect.width > LARGER * panel.width) grid.wspace = gap.wspace / rect.width;
-    if (rows > 1 && rect.height > LARGER * panel.height) grid.hspace = gap.hspace / rect.height;
+    if (columns > 1) grid.wspace = wanted.wspace / rect.width;
+    if (rows > 1) grid.hspace = wanted.hspace / rect.height;
     out = { ...out, grid };
   }
   return out;

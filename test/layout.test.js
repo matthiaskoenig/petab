@@ -289,23 +289,28 @@ describe("sizeFigure through plot.wasm", () => {
     }
   });
 
-  it("keeps the gaps between the panels of the builder in pixels where its panels are drawn larger", () => {
+  it("keeps the gaps of the builder in pixels and room to breathe between a label and the next title", () => {
     const spec = panels(4);
-    const builder = plot.geometry(spec).plots;
-    // the gap between the first two rows and the first two columns, in pixels
-    const gaps = (plots) => [plots[1].rect.x - plots[0].rect.x - plots[0].rect.width, plots[3].rect.y - plots[0].rect.y - plots[0].rect.height];
-    const [wide, high] = gaps(builder);
-    for (const box of [{ width: 1300, height: 1300, expanded: true }, { width: 900, height: 1400, expanded: true }]) {
+    // the gap between the first two columns and the first two rows, in pixels
+    const gaps = (sized) => {
+      const plots = plot.geometry(sized).plots;
+      const columns = sized.grid.columns;
+      return [plots[1].rect.x - plots[0].rect.x - plots[0].rect.width, plots[columns].rect.y - plots[0].rect.y - plots[0].rect.height];
+    };
+    const room = (sized) => gaps({ ...sized, grid: { ...sized.grid, wspace: 0, hspace: 0 } });
+    const builder = gaps(spec);
+    for (const box of [{ width: 700 }, { width: 1300, height: 1300, expanded: true }, { width: 900, height: 1400, expanded: true }]) {
       const sized = sizeFigure(spec, box, plot);
-      expect(sized.grid, JSON.stringify(box)).toMatchObject({ rows: 2, columns: 2 });
-      const drawn = plot.geometry(sized).plots;
-      expect(drawn[0].rect.width).toBeGreaterThan(builder[0].rect.width + 50);
-      const [w, h] = gaps(drawn);
-      expect(Math.abs(w - wide), JSON.stringify(box)).toBeLessThan(0.1 * wide);
-      expect(Math.abs(h - high), JSON.stringify(box)).toBeLessThan(0.1 * high);
+      expect(sized.grid.rows, JSON.stringify(box)).toBe(2);
+      const [w, h] = gaps(sized);
+      const [rw, rh] = room(sized);
+      // never closer than the builder, nor than the room of the axes and titles and 28 pixels
+      expect(w).toBeGreaterThanOrEqual(Math.max(builder[0], rw + 28) - 1);
+      expect(h).toBeGreaterThanOrEqual(Math.max(builder[1], rh + 28) - 1);
+      // and not as much farther as the panels are larger
+      expect(w).toBeLessThanOrEqual(Math.max(builder[0], rw + 28) + 1);
+      expect(h).toBeLessThanOrEqual(Math.max(builder[1], rh + 28) + 1);
     }
-    // in a card of the builder's width the shares stay
-    expect(sizeFigure(spec, { width: 990 }, plot).grid).toMatchObject({ wspace: 0.3, hspace: 0.3 });
   });
 
   it("builds a figure again for the width it is drawn at, no less than its share of the builder's", () => {
