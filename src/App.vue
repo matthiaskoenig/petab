@@ -115,7 +115,9 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
           <img class="mark theme-dark" :src="markDark" alt="" width="32" height="32" />
           <span class="brand-name">PEtab</span>
         </div>
-        <div v-if="state.problem" class="current" :title="state.problem.title">
+        <!-- the open problem as context on the other views; the page of the problem has its title
+             and its counts itself -->
+        <div v-if="state.problem && state.view !== 'problem'" class="current" :title="state.problem.title">
           <span class="current-title">{{ state.problem.title }}</span>
           <span class="chips">
             <span v-for="[value, label] in chips" :key="label" class="chip"><b>{{ value.toLocaleString("en") }}</b> {{ label }}</span>
