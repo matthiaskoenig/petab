@@ -344,9 +344,9 @@ describe("sizeFigure through plot.wasm", () => {
     const small = matrix(9);
     expect(isMatrix(small)).toBe(true);
     expect(isMatrix(panels(2))).toBe(false);
-    // a wide page: the builder's size, its cells with their values
+    // a wide page: cells of up to 56 pixels with their values, the matrix no wider than it needs
     const wide = sizeFigure(small, { width: 1300 }, plot);
-    expect(wide.width).toBeLessThanOrEqual(Math.round(small.width));
+    expect(wide.width).toBeLessThan(1300);
     expect(cell(wide)).toBeGreaterThanOrEqual(28);
     expect(text(wide)).toBe(true);
     // a phone: the width of the box, never scaled, discs alone in small cells
@@ -361,6 +361,33 @@ describe("sizeFigure through plot.wasm", () => {
     // square cells: the matrix is as high as its cells need
     const { rect } = plot.geometry(large).plots[0];
     expect(rect.height / 44).toBeCloseTo(rect.width / 44, 0);
+  });
+
+  it("grows the cells of a matrix of few outputs to 56 pixels where the box has the room", () => {
+    const fitPlots = createFitPlots({ plot });
+    const parameters = Array.from({ length: 9 }, (_, k) => `log10_parameter_${k}`);
+    const indices = (outputs) =>
+      fitPlots.sensitivityMatrix({
+        method: "sobol",
+        parameters,
+        outputs: Array.from({ length: outputs }, (_, o) => ({ name: `output_${o}`, S1: parameters.map(() => 0.1), ST: parameters.map(() => 0.2) })),
+      });
+    const cell = (spec) => {
+      const { rect } = plot.geometry(spec).plots[0];
+      return [rect.width / spec.plots[0].elements[0].columns.length, rect.height / parameters.length];
+    };
+    for (const width of [1150, 540]) {
+      const [w, h] = cell(sizeFigure(indices(1), { width }, plot));
+      expect(w).toBeCloseTo(56, 0);
+      expect(h).toBeCloseTo(56, 0);
+    }
+    // four outputs in half a row: the cells the box holds, square, with their values
+    const half = sizeFigure(indices(4), { width: 540 }, plot);
+    const [w, h] = cell(half);
+    expect(half.width).toBe(540);
+    expect(w).toBeGreaterThanOrEqual(28);
+    expect(Math.abs(w - h)).toBeLessThan(1);
+    expect("text" in half.plots[0].elements[0]).toBe(true);
   });
 
   it("gives a spec whose figure with its legend fills the full window and no more", () => {

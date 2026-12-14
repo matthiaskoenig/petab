@@ -229,7 +229,8 @@ const morris = computed(() => {
           </div>
         </div>
 
-        <PlotGrid v-if="figure" :figures="[{ figure, wide: true }]" />
+        <!-- the matrices of one or two outputs in a card of half the row, which they fill -->
+        <PlotGrid v-if="figure" :figures="[{ figure, wide: sensitivity.value?.method === 'morris' || (sensitivity.value?.outputs.length ?? 0) > 2 }]" />
 
         <section v-for="output in morris ?? []" :key="output.name" class="card">
           <div class="card-head">

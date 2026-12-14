@@ -28,8 +28,15 @@ const BREATH = 28;
 /** In the full window a panel is at most this many times as tall as the builder draws it. */
 const TALLEST = 1.25;
 
-/** The least side of a cell of a matrix of discs, in pixels: a narrower box scrolls it sideways. */
+/** The least side of a cell of a matrix of discs, in pixels, which keeps the labels of its rows
+ * and columns apart: a narrower box scrolls it sideways. */
 const MATRIX_CELL = 16;
+
+/** The side a cell of a matrix of few rows and columns grows to where its box has the room, so
+ * its discs compare by eye, in pixels; a matrix of many rows grows no higher than
+ * `MATRIX_TALLEST` pixels. */
+const MATRIX_TARGET = 56;
+const MATRIX_TALLEST = 600;
 
 /** A cell of a matrix narrower than this shows its disc alone, the rule of sbmlsim-fitplots,
  * which gives a value with two decimals in a cell of at least 28 pixels (docs/fitplots.md). */
@@ -204,18 +211,19 @@ export function sizeFigure(spec, box, plot, build = null) {
 }
 
 /**
- * The spec of a matrix of discs whose cells are at least `MATRIX_CELL` pixels, wider than its box
- * where it has to be, and whose cells give their values only while they are `MATRIX_TEXT_CELL`
- * pixels: a cell is a column of its heatmap in its panel.
+ * The spec of a matrix of discs of square cells: of `MATRIX_TARGET` pixels where its box has the
+ * room and its rows stay within `MATRIX_TALLEST`, at least `MATRIX_CELL` pixels, wider than its
+ * box where it has to be. Its cells give their values only while they are `MATRIX_TEXT_CELL`
+ * pixels. A cell is a column and a row of its heatmap in its panel.
  *
  * @param {object} spec the spec laid out for its box
  * @param {object} builder the spec of the builder
  * @param {object} box the box of `layoutSpec`
- * @param {{geometry: (spec: object) => {plots: {rect: {width: number}}[]}}} plot the renderer
+ * @param {{geometry: (spec: object) => {plots: {rect: {width: number, height: number}}[]}}} plot the renderer
  * @returns {object} the spec
  */
 function celled(spec, builder, box, plot) {
-  // the narrowest and the highest cell of the matrices, and the width of their panels
+  // the narrowest cell of the matrices, its height and rows, and the width of their panels
   const cells = (out) => {
     const { plots } = plot.geometry(out);
     const found = matrices(out).map(({ k, element }) => ({
@@ -227,19 +235,27 @@ function celled(spec, builder, box, plot) {
     const narrowest = found.reduce((a, b) => (b.width < a.width ? b : a));
     return { ...narrowest, panels: found.reduce((sum, { panel }) => sum + panel, 0) };
   };
+  const { rows } = cells(spec);
+  const target = Math.max(MATRIX_CELL, Math.min(MATRIX_TARGET, MATRIX_TALLEST / rows));
   let out = spec;
-  // the labels keep their size while the cells grow: a second step takes up what is left
+  // the labels keep their size while the cells grow or shrink: a second step takes up the rest
   for (let step = 0; step < 3; step += 1) {
     const { width, panels } = cells(out);
-    if (width >= MATRIX_CELL - 0.5) break;
-    // as high as the builder draws it, which `squared` lowers to square cells again
-    out = arranged(builder, { ...out, width: Math.round(out.width + panels * (MATRIX_CELL / width - 1)), height: builder.height }, box, plot);
+    // cells of the target or larger, the builder's, stay as they are while the box holds them
+    if (width >= target - 0.5 && out.width <= box.width + 0.5) break;
+    // the target in the box, else the least cell beyond it
+    const wanted = Math.round(out.width + panels * (target / width - 1));
+    const least = Math.round(out.width + panels * (MATRIX_CELL / width - 1));
+    const next = Math.max(least, width < target ? Math.min(wanted, Math.max(box.width, out.width)) : box.width);
+    if (Math.abs(next - out.width) < 1) break;
+    // as high as the builder draws it, which `squared` sets to square cells
+    out = arranged(builder, { ...out, width: next, height: builder.height }, box, plot);
   }
-  // cells higher than wide (the narrow columns of the sensitivity indices) are lowered to squares
-  for (let step = 0; step < 2; step += 1) {
-    const { width, height, rows } = cells(out);
-    if (height - width < 0.5) break;
-    out = { ...out, height: Math.round(out.height - (height - width) * rows) };
+  // the cells of a matrix of its own shape (the sensitivity indices) square, higher or lower
+  for (let step = 0; step < 3; step += 1) {
+    const { width, height } = cells(out);
+    if (Math.abs(height - width) < 0.5) break;
+    out = { ...out, height: Math.round(out.height + (width - height) * rows) };
   }
   const { width, height } = cells(out);
   if (Math.min(width, height) >= MATRIX_TEXT_CELL) return out;
