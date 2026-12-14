@@ -139,9 +139,11 @@ watch(() => props.highlight, reveal, { immediate: true, flush: "post" });
 </template>
 
 <style scoped>
+/* at most as high as the window leaves it with its title and its tabs, below the sticky tabs
+   and search of the page and above its pinned footer */
 .data-table {
   overflow: auto;
-  max-height: max(20rem, calc(100vh - 13rem));
+  max-height: max(20rem, calc(100vh - 14rem - var(--footer-height, 0px)));
   border: 1px solid var(--border);
   border-radius: var(--radius-small);
   background: var(--raised);

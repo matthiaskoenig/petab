@@ -4,7 +4,7 @@
 // starts, checks that the results show the eight plots of the fit report in their
 // groups and its noise parameters marked with a row per error group, expands a plot to the full
 // window and closes it with Escape, downloads a plot as SVG and as PNG, and draws the report in
-// the dark theme and on a narrow screen, the texts of the costs and the parameters inside their
+// the dark theme and on a narrow screen, the footer pinned to the bottom of the window, the texts of the costs and the parameters inside their
 // panels; there it analyses the best fit: the Fisher information
 // with its correlations, the profiles of two parameters, the Sobol indices of a small design and
 // the elementary effects of Morris. Then it opens the estimated error model of midazolam from the
@@ -44,6 +44,10 @@ const DRAWN_SCALED = `[...document.querySelectorAll(".plot")].filter((p) => { co
  * cuts them off (its clip, in the space of the group it clips): the builders place them for the
  * width the plot is drawn at. */
 const TEXTS_CUT = `[...document.querySelectorAll("[data-plot=cost] svg.sbmlsim-figure, [data-plot=parameters] svg.sbmlsim-figure")].flatMap((svg) => [...svg.querySelectorAll(".sbmlsim-text text")].filter((t) => { const clipped = t.closest("[clip-path]"); const clip = clipped?.getAttribute("clip-path").match(/#([^)]+)/)?.[1]; const rect = clip && svg.getElementById(clip)?.querySelector("rect"); if (!rect) return false; const [x, width] = [Number(rect.getAttribute("x")), Number(rect.getAttribute("width"))]; const box = t.getBBox(); const m = clipped.getScreenCTM().inverse().multiply(t.getScreenCTM()); const left = m.a * box.x + m.e; return left < x - 0.5 || left + m.a * box.width > x + width + 0.5; }).map((t) => t.textContent))`;
+
+/** Whether the footer, with the name of the page, is pinned to the bottom of the window at the
+ * top, the middle and the end of the page, and the page ends above it. */
+const FOOTER_PINNED = `(() => { const footer = document.querySelector("[data-testid=app-footer]"); const pinned = () => { const box = footer.getBoundingClientRect(); return box.height > 0 && Math.abs(box.bottom - innerHeight) <= 1 && footer.textContent.includes("PEtab dashboard"); }; const ok = [0, 0.5, 1].every((at) => { scrollTo(0, at * (document.documentElement.scrollHeight - innerHeight)); return pinned(); }); const end = document.querySelector("main").getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1; scrollTo(0, 0); return ok && end && document.documentElement.scrollHeight > innerHeight; })()`;
 
 /** The plots whose SVG is drawn narrower than it is shown, its text scaled up. */
 const DRAWN_NARROWER = `[...document.querySelectorAll(".plot")].filter((p) => { const svg = p.querySelector("svg.sbmlsim-figure"); return !svg || Number(svg.getAttribute("width")) < svg.getBoundingClientRect().width - 1; }).map((p) => p.dataset.plot)`;
@@ -255,6 +259,8 @@ async function main() {
     await click(`document.querySelector("button.clear")`);
     await until(`document.querySelectorAll(".explorer tbody tr").length === 48 && !document.querySelector("mark")`, "the tables without the search");
     step("Boehm opens on its overview and tables, which one search filters");
+    await until(FOOTER_PINNED, "the footer pinned to the bottom of the window");
+    step("the footer is pinned to the bottom of the window");
     await click(`[...document.querySelectorAll("[role=tab]")].find((t) => t.textContent.includes("Fit"))`);
     await until(`document.querySelector("input[name=starts]")`, "the settings");
     await evaluate(`(() => { const input = document.querySelector("input[name=starts]"); input.value = "2"; input.dispatchEvent(new Event("input")); document.querySelector("form").requestSubmit(); return true; })()`);
@@ -335,6 +341,8 @@ async function main() {
       "the plots at the width of a narrow screen",
     );
     step("the plots fit a narrow screen");
+    await until(FOOTER_PINNED, "the footer pinned to the bottom of a narrow screen");
+    step("the footer is pinned to the bottom of a narrow screen");
 
     // the analyses at the best fit, on the narrow screen in the dark theme
     const tab = (key) => click(`document.getElementById("tab-${key}")`);

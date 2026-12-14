@@ -2,7 +2,10 @@
 // The footer of the dashboard, as on every web app and tool of the lab: what the page is, the
 // library it is built with (sbmlsim-core, linked to its documentation, and the release, linked
 // to its notes), where its code is, and whose lab develops it, with a link to the website of
-// the lab.
+// the lab. It is pinned to the bottom of the window, so the name of the page is always shown:
+// the content scrolls above it, and its height, which wraps on a narrow screen, is
+// `--footer-height` of the root, which the page keeps clear of it.
+import { onBeforeUnmount, onMounted, ref } from "vue";
 
 const REPOSITORY_URL = "https://github.com/matthiaskoenig/petab";
 const CORE_URL = "https://github.com/matthiaskoenig/sbmlsim-core";
@@ -12,35 +15,62 @@ const LAB_URL = "https://livermetabolism.com";
 /** The release of sbmlsim-core the dashboard is built with, set by `vite.config.js`. */
 const version = __SBMLSIM_CORE_VERSION__;
 const releaseUrl = `${CORE_URL}/releases/tag/v${version}`;
+
+const footer = ref(null);
+let observer = null;
+
+onMounted(() => {
+  const root = document.documentElement;
+  const measure = () => root.style.setProperty("--footer-height", `${footer.value.getBoundingClientRect().height}px`);
+  measure();
+  observer = new ResizeObserver(measure);
+  observer.observe(footer.value);
+});
+
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  document.documentElement.style.removeProperty("--footer-height");
+});
 </script>
 
 <template>
-  <footer class="footer" data-testid="app-footer">
-    <span class="footer-part">
-      PEtab dashboard · built with
-      <a :href="DOCS_URL" target="_blank" rel="noopener">sbmlsim-core</a> <a :href="releaseUrl" target="_blank" rel="noopener">{{ version }}</a>
-      · <span class="nowrap"><a :href="REPOSITORY_URL" target="_blank" rel="noopener">GitHub</a> (MIT)</span>
-    </span>
-    <span class="footer-part">
-      &copy; 2026 Matthias König
-      · <a :href="LAB_URL" target="_blank" rel="noopener">livermetabolism.com</a>
-    </span>
+  <footer ref="footer" class="footer" data-testid="app-footer">
+    <div class="footer-inner">
+      <span class="footer-part">
+        PEtab dashboard · built with
+        <a :href="DOCS_URL" target="_blank" rel="noopener">sbmlsim-core</a> <a :href="releaseUrl" target="_blank" rel="noopener">{{ version }}</a>
+        · <span class="nowrap"><a :href="REPOSITORY_URL" target="_blank" rel="noopener">GitHub</a> (MIT)</span>
+      </span>
+      <span class="footer-part">
+        &copy; 2026 Matthias König
+        · <a :href="LAB_URL" target="_blank" rel="noopener">livermetabolism.com</a>
+      </span>
+    </div>
   </footer>
 </template>
 
 <style scoped>
+/* pinned to the bottom of the window across its whole width, above the content which scrolls
+   under it (the sticky tabs and table headers, z-index up to 5) and below the dialog of an
+   expanded plot, which is in the top layer */
 .footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  width: 100%;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.footer-inner {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.25rem 1.5rem;
-  width: 100%;
+  gap: 0.125rem 1.5rem;
   max-width: 1400px;
   margin: 0 auto;
-  padding: 0.75rem 1.5rem 1rem;
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 0.78rem;
+  padding: 0.5rem 1.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
 }
 /* the links: ink-muted with the vermilion underline of every link, ink on hover */
 .footer a {
@@ -55,8 +85,8 @@ const releaseUrl = `${CORE_URL}/releases/tag/v${version}`;
   white-space: nowrap;
 }
 @media (max-width: 760px) {
-  .footer {
-    padding: 0.75rem 12px 1rem;
+  .footer-inner {
+    padding: 0.375rem 12px calc(0.375rem + env(safe-area-inset-bottom, 0px));
   }
 }
 </style>

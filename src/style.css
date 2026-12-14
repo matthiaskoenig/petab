@@ -98,6 +98,12 @@ body {
   min-height: 100vh;
 }
 
+/* the footer is pinned to the bottom of the window (AppFooter.vue): what is scrolled into view
+   stops above it, and below the sticky tabs */
+html {
+  scroll-padding-bottom: var(--footer-height, 0px);
+}
+
 button,
 input,
 select {
