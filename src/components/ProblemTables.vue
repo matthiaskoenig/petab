@@ -132,10 +132,6 @@ const activeTable = computed(() => (place.value.kind === "table" ? place.value.t
           {{ tab.label }}<span class="count">{{ searching ? `${tab.matches}/${tab.count}` : tab.count }}</span>
         </button>
       </div>
-      <p class="legend card-note">
-        <span><a class="sample definition">id</a> goes to its definition</span>
-        <span><a class="sample uses">id</a> lists its uses</span>
-      </p>
     </div>
 
     <template v-if="place.kind === 'table'">
@@ -148,7 +144,6 @@ const activeTable = computed(() => (place.value.kind === "table" ? place.value.t
       </div>
       <DataTable :key="place.table" :index="index" :table="place.table" :rows="rowsOf(place.table, null)" :highlight="place.rows"
         :words="words" :empty="emptyText" :mark="mark(place.table)" @follow="follow" />
-      <p v-if="place.table === 'model'" class="card-note">The ids of the models which a table may name, read from their SBML.</p>
     </template>
 
     <template v-else>
@@ -179,7 +174,7 @@ const activeTable = computed(() => (place.value.kind === "table" ? place.value.t
 .explorer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
+  gap: 0.5rem;
   min-width: 0;
 }
 
@@ -240,27 +235,6 @@ const activeTable = computed(() => (place.value.kind === "table" ? place.value.t
   opacity: 0.75;
 }
 
-.legend {
-  display: flex;
-  gap: 1rem;
-  margin: 0;
-  flex-wrap: wrap;
-  font-size: 0.8rem;
-}
-
-/* the ids of the legend, drawn as the links of the tables (DataTable.vue) */
-.sample {
-  font-family: var(--mono);
-  color: var(--link);
-  text-decoration: underline dotted var(--accent);
-  text-underline-offset: 0.2em;
-}
-
-.sample.uses {
-  font-weight: 600;
-  text-decoration-style: solid;
-}
-
 .place {
   display: flex;
   align-items: center;
@@ -312,10 +286,6 @@ const activeTable = computed(() => (place.value.kind === "table" ? place.value.t
 }
 
 @media (max-width: 760px) {
-  .legend {
-    display: none;
-  }
-
   /* the tabs of the tables scroll in one row beside the history */
   .table-tabs {
     flex-wrap: nowrap;

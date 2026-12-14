@@ -50,31 +50,6 @@ function onKey(event) {
 onMounted(() => document.addEventListener("keydown", onKey));
 onBeforeUnmount(() => document.removeEventListener("keydown", onKey));
 
-// whether the page scrolls under the sticky search, which then fades out what it covers, so no
-// line of text is cut off at its edge; at the top of the page the overview starts below it
-const searchbar = ref(null);
-const covering = ref(false);
-let frame = 0;
-function measureCovering() {
-  frame = 0;
-  const bar = searchbar.value;
-  const next = bar?.nextElementSibling;
-  covering.value = Boolean(bar && next && next.getBoundingClientRect().top < bar.getBoundingClientRect().bottom - 0.5);
-}
-function onScroll() {
-  frame ||= requestAnimationFrame(measureCovering);
-}
-onMounted(() => {
-  window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", onScroll);
-  measureCovering();
-});
-onBeforeUnmount(() => {
-  window.removeEventListener("scroll", onScroll);
-  window.removeEventListener("resize", onScroll);
-  cancelAnimationFrame(frame);
-});
-
 /** The texts of the rows of every table, lowered once for the problem. */
 const texts = computed(() => markRaw(searchIndex(problem.value.index.tables)));
 const found = computed(() => (words.value.length > 0 ? markRaw(searchTables(texts.value, words.value)) : null));
@@ -115,16 +90,9 @@ const license = computed(() => {
 
 const source = computed(() => {
   if (problem.value.example) return { label: `examples/${problem.value.example.id}`, href: `${EXAMPLES_URL}/${problem.value.example.id}` };
-  if (benchmark.value) {
-    const converted = benchmark.value.encoding === "converted";
-    return {
-      label: `${COLLECTION.repository} @ ${COLLECTION.commit.slice(0, 8)}`,
-      href: sourceUrl(benchmark.value),
-      note: converted ? "PEtab v1 in the collection, converted to PEtab v2 by sbmlsim" : "its PEtab v2 encoding, downloaded from GitHub",
-    };
-  }
-  if (problem.value.url) return { label: problem.value.url, href: problem.value.url, note: "the link it was opened from" };
-  return { label: "the files you opened", note: "they stay on this machine" };
+  if (benchmark.value) return { label: `${COLLECTION.repository} @ ${COLLECTION.commit.slice(0, 8)}`, href: sourceUrl(benchmark.value) };
+  if (problem.value.url) return { label: problem.value.url, href: problem.value.url };
+  return { label: "the files you opened" };
 });
 
 // the overview as blocks: the README without its title, which the page has, else the description
@@ -149,8 +117,8 @@ const shownBlocks = computed(() => {
     return matches(blockTexts.value[k], words.value) ? [block] : [];
   });
 });
-/** A long README folds until it is opened. */
-const LONG = 1400;
+/** A long README folds until it is opened: longer than about 30 lines of the column of the overview. */
+const LONG = 900;
 const long = computed(() => blockTexts.value.reduce((n, text) => n + text.length, 0) > LONG);
 const unfolded = ref(false);
 const folded = computed(() => long.value && !unfolded.value && words.value.length === 0);
@@ -234,57 +202,36 @@ const notes = computed(() => {
   <article class="page">
     <header class="head">
       <div class="head-text">
-        <p class="kicker">
+        <div class="title">
+          <h1>{{ problem.title }}</h1>
           <span class="badge" :class="problem.source === 'upload' || problem.source === 'url' ? '' : 'accent'">{{ kind }}</span>
           <span v-if="status" class="badge" :class="status.tone" :title="status.text">{{ status.label }}</span>
-        </p>
-        <h1>{{ problem.title }}</h1>
+        </div>
         <p class="byline">
           <span><template v-for="(part, q) in mark(byline)" :key="q"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
           <a v-for="link in references" :key="link.href" :href="link.href" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>
         </p>
       </div>
-      <div class="head-actions">
+      <div class="head-tools">
+        <label class="search">
+          <Icon name="search" />
+          <input ref="searchField" v-model="query" class="input" type="search" placeholder="Search the problem"
+            name="search" aria-label="Search the problem" autocomplete="off" spellcheck="false" @keydown.esc="query = ''" @keydown.enter="apply.flush()" />
+          <kbd v-if="!query" class="hint" aria-hidden="true">/</kbd>
+          <button v-else class="clear" type="button" aria-label="Clear the search" title="Clear the search" @click="clearSearch">
+            <Icon name="close" />
+          </button>
+        </label>
         <button class="button primary" type="button" :disabled="busy" @click="state.view = 'fit'"><Icon name="play" />Fit</button>
+        <p v-if="searchSummary" class="search-summary" :class="{ none: rowMatches + overviewMatches === 0 }" aria-live="polite">
+          {{ searchSummary }}
+        </p>
       </div>
     </header>
 
-    <div ref="searchbar" class="searchbar" :class="{ covering }">
-      <label class="search">
-        <Icon name="search" />
-        <input ref="searchField" v-model="query" class="input" type="search" placeholder="Search the overview and every table"
-          name="search" aria-label="Search the problem" autocomplete="off" spellcheck="false" @keydown.esc="query = ''" @keydown.enter="apply.flush()" />
-        <kbd v-if="!query" class="hint" aria-hidden="true">/</kbd>
-        <button v-else class="clear" type="button" aria-label="Clear the search" title="Clear the search" @click="clearSearch">
-          <Icon name="close" />
-        </button>
-      </label>
-      <p class="search-summary" :class="{ none: searchSummary && rowMatches + overviewMatches === 0 }" aria-live="polite">
-        {{ searchSummary ?? "Filters the passages of the overview and the rows of every table." }}
-      </p>
-    </div>
-
-    <section class="overview" aria-label="Overview">
-      <div class="card about">
-        <div class="about-body" :class="{ folded }">
-          <MarkdownText v-if="shownBlocks.length > 0" :blocks="shownBlocks" :words="words" />
-          <p v-else-if="words.length > 0" class="card-note">No passage of the overview matches.</p>
-          <p v-else class="card-note">This problem has no README; its tables below say what it is.</p>
-        </div>
-        <button v-if="long && words.length === 0" class="button small quiet unfold" type="button" @click="unfolded = !unfolded">
-          {{ unfolded ? "Show less" : "Show the whole README" }}
-        </button>
-        <dl v-if="notes.length > 0" class="notes">
-          <div v-for="[label, text] in notes" :key="label">
-            <dt>{{ label }}</dt>
-            <dd><template v-for="(part, q) in mark(text)" :key="q"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></dd>
-          </div>
-        </dl>
-      </div>
-
-      <aside class="facts">
+    <div class="body">
+      <aside class="overview" aria-label="Overview">
         <div class="card facts-card">
-          <h2 class="section">Problem</h2>
           <dl class="stats">
             <div v-for="[label, value, title] in counts" :key="label" class="stat" :title="title">
               <dt>{{ label }}</dt>
@@ -317,7 +264,6 @@ const notes = computed(() => {
               <dd>
                 <a v-if="source.href" :href="source.href" target="_blank" rel="noopener noreferrer">{{ source.label }}</a>
                 <span v-else>{{ source.label }}</span>
-                <span v-if="source.note" class="meta-note">{{ source.note }}</span>
               </dd>
             </div>
             <div>
@@ -340,13 +286,27 @@ const notes = computed(() => {
           <Icon name="alert" />
           <p class="alert-message">{{ problem.fallback }}</p>
         </div>
+        <div v-if="blocks.length > 0 || notes.length > 0" class="card about">
+          <div v-if="blocks.length > 0" class="about-body" :class="{ folded }">
+            <MarkdownText v-if="shownBlocks.length > 0" :blocks="shownBlocks" :words="words" />
+            <p v-else class="card-note">No passage of the overview matches.</p>
+          </div>
+          <button v-if="long && words.length === 0" class="button small quiet unfold" type="button" @click="unfolded = !unfolded">
+            {{ unfolded ? "Show less" : "Show the whole README" }}
+          </button>
+          <dl v-if="notes.length > 0" class="notes">
+            <div v-for="[label, text] in notes" :key="label">
+              <dt>{{ label }}</dt>
+              <dd><template v-for="(part, q) in mark(text)" :key="q"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></dd>
+            </div>
+          </dl>
+        </div>
       </aside>
-    </section>
 
-    <section class="tables">
-      <h2 class="section">Tables</h2>
-      <ProblemTables :key="problem.title + problem.yaml" :words="words" :found="found" @navigate="query = ''" />
-    </section>
+      <section class="tables" aria-label="Tables">
+        <ProblemTables :key="problem.title + problem.yaml" :words="words" :found="found" @navigate="query = ''" />
+      </section>
+    </div>
   </article>
 </template>
 
@@ -354,32 +314,36 @@ const notes = computed(() => {
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.1rem;
+  gap: 0.75rem;
   min-width: 0;
 }
 
+/* the title of the problem with its search and its fit on the same row */
 .head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 1rem;
+  gap: 0.5rem 1.5rem;
 }
 
 .head-text {
   display: grid;
-  gap: 0.3rem;
+  gap: 0.15rem;
   min-width: 0;
 }
 
-.kicker {
+.title {
   display: flex;
-  gap: 0.4rem;
-  margin: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  min-width: 0;
 }
 
-.head h1 {
+.title h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.375rem;
+  line-height: 1.3;
   font-weight: 650;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
@@ -388,81 +352,45 @@ const notes = computed(() => {
 .byline {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.9rem;
+  gap: 0.15rem 0.9rem;
   margin: 0;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .byline a {
   font-family: var(--mono);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   overflow-wrap: anywhere;
 }
 
-.head-actions {
-  flex: none;
-}
-
-/* the search stays under the tabs while the page scrolls */
-.searchbar {
-  position: sticky;
-  top: var(--tabs-height);
-  z-index: 4;
-  display: flex;
+.head-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.5rem 1rem;
-  flex-wrap: wrap;
-  margin: 0 -0.5rem;
-  padding: 0.5rem;
-  background: var(--bg);
-}
-
-/* a fade under the search while the page scrolls under it: the line of text it cuts off fades
-   out into the page instead of ending at the hairline */
-.searchbar.covering::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 1rem;
-  background: linear-gradient(var(--bg), transparent);
-  pointer-events: none;
-}
-
-/* the hairline under the search, as wide as the content */
-.searchbar::after {
-  content: "";
-  position: absolute;
-  left: 0.5rem;
-  right: 0.5rem;
-  bottom: 0;
-  height: 1px;
-  background: var(--border);
+  gap: 0.25rem 0.5rem;
+  flex: 0 1 30rem;
+  min-width: 0;
 }
 
 .search {
   position: relative;
   display: flex;
   align-items: center;
-  flex: 0 1 34rem;
-  min-width: min(100%, 16rem);
+  min-width: 0;
 }
 
 .search > .icon {
   position: absolute;
-  left: 0.75rem;
+  left: 0.7rem;
   color: var(--faint);
   pointer-events: none;
 }
 
 .search .input {
   width: 100%;
-  min-height: 2.5rem;
-  padding-left: 2.3rem;
-  padding-right: 2.5rem;
-  font-size: 0.95rem;
+  padding-left: 2.2rem;
+  padding-right: 2.4rem;
 }
 
 .search .input::-webkit-search-cancel-button {
@@ -498,22 +426,35 @@ const notes = computed(() => {
   color: var(--text);
 }
 
+/* what the search found, under the field */
 .search-summary {
+  grid-column: 1 / -1;
   margin: 0;
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: 0.8rem;
 }
 
 .search-summary.none {
   color: var(--warn);
 }
 
-/* the README at a width which reads well, the facts in the rest of the page */
+/* the overview in a column at the left, the tables in the rest of the page */
+.body {
+  display: grid;
+  grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+/* the overview ends with the tables above the footer, as high as the window leaves it below the
+   header, the tabs and the title (DataTable.vue), and scrolls itself where it is higher */
 .overview {
   display: grid;
-  grid-template-columns: minmax(0, 52rem) minmax(22rem, 1fr);
-  gap: 1.1rem;
-  align-items: start;
+  gap: 0.75rem;
+  min-width: 0;
+  max-height: max(20rem, calc(100vh - 12.5rem - var(--footer-height, 0px)));
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .about {
@@ -522,12 +463,13 @@ const notes = computed(() => {
 }
 
 .about-body {
-  padding: 1.1rem 1.25rem;
+  padding: 0.75rem 0.9rem;
   min-width: 0;
+  font-size: 0.9rem;
 }
 
 .about-body.folded {
-  max-height: 24rem;
+  max-height: 18rem;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
   mask-image: linear-gradient(to bottom, #000 70%, transparent);
@@ -539,23 +481,27 @@ const notes = computed(() => {
 
 .button.quiet.unfold {
   justify-self: start;
-  margin: -0.4rem 0 0.6rem 0.75rem;
+  margin: -0.3rem 0 0.5rem 0.3rem;
   color: var(--text);
 }
 
 .notes {
   display: grid;
-  gap: 0.4rem;
+  gap: 0.3rem;
   margin: 0;
-  padding: 0.85rem 1.25rem 1rem;
+  padding: 0.6rem 0.9rem 0.7rem;
   border-top: 1px solid var(--border);
-  font-size: 0.86rem;
+  font-size: 0.84rem;
+}
+
+.notes:first-child {
+  border-top: 0;
 }
 
 .notes > div {
   display: grid;
-  grid-template-columns: 6rem minmax(0, 1fr);
-  gap: 0.75rem;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.6rem;
 }
 
 .notes dt {
@@ -567,21 +513,14 @@ const notes = computed(() => {
   overflow-wrap: anywhere;
 }
 
-.facts {
-  display: grid;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
 .facts-card {
-  container-type: inline-size;
   display: grid;
-  gap: 0.6rem;
-  padding: 1rem 1.1rem 1.1rem;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9rem 0.85rem;
 }
 
 .facts-card h2.section {
-  margin: 0.2rem 0 0;
+  margin: 0.15rem 0 0;
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
@@ -605,32 +544,25 @@ const notes = computed(() => {
 .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: 0.4rem;
   margin: 0;
-}
-
-/* a wide panel has the six counts in one row */
-@container (min-width: 40rem) {
-  .stats {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
 }
 
 .sizes {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.3rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .sizes li {
-  padding: 0.2rem 0.6rem;
+  padding: 0.1rem 0.5rem;
   border-radius: var(--radius-small);
   background: var(--surface);
   color: var(--muted);
-  font-size: 0.84rem;
+  font-size: 0.8rem;
 }
 
 .sizes b {
@@ -644,22 +576,22 @@ const notes = computed(() => {
   flex-direction: column;
   justify-content: space-between;
   min-width: 0;
-  padding: 0.5rem 0.65rem;
+  padding: 0.35rem 0.55rem;
   border-radius: var(--radius-small);
   background: var(--surface);
 }
 
 /* the labels are short enough for a tile at every width; a long one breaks, never cut */
 .stat dt {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   line-height: 1.3;
   overflow-wrap: anywhere;
   color: var(--muted);
 }
 
 .stat dd {
-  margin: 0.05rem 0 0;
-  font-size: 1.2rem;
+  margin: 0;
+  font-size: 1.05rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
@@ -667,17 +599,17 @@ const notes = computed(() => {
 
 .meta {
   display: grid;
-  gap: 0.45rem;
-  margin: 0.35rem 0 0;
-  padding-top: 0.75rem;
+  gap: 0.35rem;
+  margin: 0.25rem 0 0;
+  padding-top: 0.6rem;
   border-top: 1px solid var(--border);
-  font-size: 0.86rem;
+  font-size: 0.84rem;
 }
 
 .meta > div {
   display: grid;
   grid-template-columns: 4.5rem minmax(0, 1fr);
-  gap: 0.75rem;
+  gap: 0.6rem;
 }
 
 .meta dt {
@@ -689,11 +621,6 @@ const notes = computed(() => {
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.meta-note {
-  color: var(--muted);
-  font-size: 0.8rem;
 }
 
 .meta details summary {
@@ -717,7 +644,7 @@ const notes = computed(() => {
   margin: 0;
   max-height: 16rem;
   overflow: auto;
-  padding: 0.6rem 0.7rem;
+  padding: 0.5rem 0.6rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-small);
   background: var(--surface);
@@ -738,45 +665,42 @@ const notes = computed(() => {
   min-width: 0;
 }
 
-@media (max-width: 1100px) {
-  .overview {
+/* a narrower window stacks the overview above the tables */
+@media (max-width: 1000px) {
+  .body {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .facts {
-    order: -1;
+  .overview {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .stats {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 760px) {
-  .head h1 {
-    font-size: 1.25rem;
+  .head {
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  .about-body {
-    padding: 0.9rem 1rem;
+  .head-tools {
+    flex-basis: auto;
   }
 
-  .searchbar {
-    margin: 0 -0.25rem;
-    padding: 0.4rem 0.25rem;
-  }
-
-  .searchbar::after {
-    left: 0.25rem;
-    right: 0.25rem;
-  }
-
-  .search {
-    flex-basis: 100%;
+  .title h1 {
+    font-size: 1.2rem;
   }
 
   .hint {
     display: none;
   }
 
-  .search-summary {
-    font-size: 0.8rem;
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 </style>

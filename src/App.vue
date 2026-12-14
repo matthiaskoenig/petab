@@ -63,12 +63,10 @@ const landing = computed(() => state.view === "open" || (state.view === "problem
 /** The tabs of the views, which a page without an open problem has no use for. */
 const tabbed = computed(() => Boolean(state.problem));
 
-/** The width of the page, which the header, the content and the footer share: a narrow column to
- * open a problem, the whole window for the tables of a problem, 1400 px for the other views. */
-const width = computed(() => {
-  if (landing.value) return "narrow";
-  return state.view === "problem" ? "full" : "wide";
-});
+/** The width of the page, which the header, the tabs, the content and the footer share: a narrow
+ * column to open a problem, and one wide container for every view of an open problem, so their
+ * edges line up from tab to tab. */
+const width = computed(() => (landing.value ? "narrow" : "wide"));
 
 // the tab of the view shown is in sight, also where the tabs scroll on a narrow screen
 watch(
@@ -154,7 +152,6 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
           :disabled="!enabled[view.key]" @click="show(view.key)" @keydown="onKey($event, k)">
           {{ view.label }}
           <span v-if="RUNS[state.busy] === view.key" class="spinner tab-spinner"><span class="sr-only">running</span></span>
-          <span v-else-if="view.key === 'results' && state.result" class="tab-dot" aria-hidden="true"></span>
         </button>
       </div>
     </nav>
@@ -187,8 +184,9 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   /* the height of the tabs, under which the search of a problem stays */
   --tabs-height: calc(2.75rem + 1px);
   /* the width of the page with its padding, which the header, the tabs, the content and the
-     footer share */
-  --page-max: 1400px;
+     footer share: every view of a problem in one container, wide for the tables and the plots
+     and bounded on a very large screen */
+  --page-max: 1600px;
   --page-pad: 1.5rem;
   display: flex;
   flex-direction: column;
@@ -199,18 +197,17 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   --page-max: calc(64rem + 2 * var(--page-pad));
 }
 
-.shell.width-full {
-  --page-max: none;
-}
-
+/* the bar of the header and the tabs: on the surface, apart from the canvas of the content, and
+   closed by a hairline with a soft shadow under it */
 .top {
-  background: var(--bg);
+  background: var(--raised);
   color: var(--text);
 }
 
-/* the header alone, without the tabs below it, is closed by a hairline */
-.top.ruled {
+.top.ruled,
+.tabs {
   border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--brand-ink) 7%, transparent);
 }
 
 .top-inner {
@@ -336,8 +333,7 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   position: sticky;
   top: 0;
   z-index: 5;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--raised);
 }
 
 .tabs-inner {
@@ -400,22 +396,16 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   height: 0.8rem;
 }
 
-.tab-dot {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: var(--ok);
-}
 
 .main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
+  gap: 1rem;
   align-content: start;
   width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: 1.25rem var(--page-pad) 2.5rem;
+  padding: 1rem var(--page-pad) 2rem;
   flex: 1;
 }
 
