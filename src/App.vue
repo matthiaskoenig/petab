@@ -12,13 +12,11 @@ import LandingView from "./components/LandingView.vue";
 import ProblemPage from "./components/ProblemPage.vue";
 import ResultsView from "./components/ResultsView.vue";
 import SensitivityView from "./components/SensitivityView.vue";
-import { DOCUMENTATION_URL } from "./docs.js";
+import { DOCUMENTATION_URL, PETAB_URL } from "./docs.js";
 import { Engine } from "./engine.js";
 import { createStore, linkedProblem, problemLink, VIEWS } from "./store.js";
-// the lockup and the mark of sbmlsim-core, light and dark (src/assets/brand/, copies of
-// docs/images/brand/ of sbmlsim-core)
-import logoDark from "./assets/brand/logo-dark.svg";
-import logo from "./assets/brand/logo.svg";
+// the mark of sbmlsim-core, light and dark (src/assets/brand/, copies of docs/images/brand/ of
+// sbmlsim-core)
 import markDark from "./assets/brand/mark-dark.svg";
 import mark from "./assets/brand/mark.svg";
 
@@ -62,6 +60,16 @@ watch(link, (query) => {
 /** The page which opens a problem shows, the one of the open problem otherwise. */
 const landing = computed(() => state.view === "open" || (state.view === "problem" && !state.problem));
 
+/** The tabs of the views, which a page without an open problem has no use for. */
+const tabbed = computed(() => Boolean(state.problem));
+
+/** The width of the page, which the header, the content and the footer share: a narrow column to
+ * open a problem, the whole window for the tables of a problem, 1400 px for the other views. */
+const width = computed(() => {
+  if (landing.value) return "narrow";
+  return state.view === "problem" ? "full" : "wide";
+});
+
 // the tab of the view shown is in sight, also where the tabs scroll on a narrow screen
 watch(
   () => state.view,
@@ -99,55 +107,63 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
 </script>
 
 <template>
-  <div class="shell" :class="{ embedded }">
-    <header class="top">
-      <div class="brand">
-        <!-- the lockup of sbmlsim-core at half its size, the mark 32 px with the clear space of
-             8 px the file carries; the mark alone on a narrow screen; the light drawing in the
-             light theme, the dark one in the dark -->
-        <img class="lockup theme-light" :src="logo" alt="sbmlsim-core" width="219" height="48" />
-        <img class="lockup theme-dark" :src="logoDark" alt="sbmlsim-core" width="219" height="48" />
-        <img class="mark theme-light" :src="mark" alt="sbmlsim-core" width="32" height="32" />
-        <img class="mark theme-dark" :src="markDark" alt="sbmlsim-core" width="32" height="32" />
-        <span class="brand-name">PEtab dashboard</span>
-      </div>
-      <div v-if="state.problem" class="current" :title="state.problem.title">
-        <span class="current-title">{{ state.problem.title }}</span>
-        <span class="chips">
-          <span v-for="[value, label] in chips" :key="label" class="chip"><b>{{ value.toLocaleString("en") }}</b> {{ label }}</span>
-        </span>
-      </div>
-      <div class="top-actions">
-        <a class="button quiet small" :href="DOCUMENTATION_URL" target="_blank" rel="noopener" title="The documentation of the dashboard (a new tab)"
-          data-testid="documentation">
-          <Icon name="book" /><span class="hide-narrow">Documentation</span>
-        </a>
-        <button v-if="state.problem" class="button quiet small" type="button" :disabled="state.busy !== null"
-          :aria-pressed="state.view === 'open'" title="Open an example, a benchmark problem or your own" @click="state.view = 'open'">
-          <Icon name="folder" /><span class="hide-narrow">Open another</span>
-        </button>
-        <a v-if="embedded" class="button quiet small" :href="`./${link}`" target="_blank" rel="noopener" title="Open in a new tab">
-          <Icon name="external" /><span class="hide-narrow">New tab</span>
-        </a>
-        <button v-if="embedded" class="button quiet small" type="button" :title="fullscreen ? 'Leave full screen' : 'Full screen'"
-          @click="toggleFullscreen">
-          <Icon :name="fullscreen ? 'collapse' : 'expand'" /><span class="hide-narrow">{{ fullscreen ? "Exit" : "Full screen" }}</span>
-        </button>
+  <div class="shell" :class="[`width-${width}`, { embedded }]">
+    <header class="top" :class="{ ruled: !tabbed }">
+      <div class="top-inner">
+        <div class="brand">
+          <!-- the mark of sbmlsim-core, 32 px on its grid of 16; the light drawing in the light
+               theme, the dark one in the dark -->
+          <img class="mark theme-light" :src="mark" alt="" width="32" height="32" />
+          <img class="mark theme-dark" :src="markDark" alt="" width="32" height="32" />
+          <span class="brand-name">PEtab</span>
+        </div>
+        <p v-if="!state.problem" class="tagline">
+          explore and fit <a :href="PETAB_URL" target="_blank" rel="noopener">PEtab</a> problems in your browser
+        </p>
+        <div v-else class="current" :title="state.problem.title">
+          <span class="current-title">{{ state.problem.title }}</span>
+          <span class="chips">
+            <span v-for="[value, label] in chips" :key="label" class="chip"><b>{{ value.toLocaleString("en") }}</b> {{ label }}</span>
+          </span>
+        </div>
+        <div class="top-actions">
+          <a class="top-link hide-narrow" :href="PETAB_URL" target="_blank" rel="noopener" title="The PEtab standard (a new tab)"
+            data-testid="petab-standard">
+            <Icon name="external" /><span>PEtab standard</span>
+          </a>
+          <a class="top-link" :href="DOCUMENTATION_URL" target="_blank" rel="noopener" title="The documentation of the dashboard (a new tab)"
+            data-testid="documentation">
+            <Icon name="book" /><span class="hide-narrow">Documentation</span>
+          </a>
+          <button v-if="state.problem" class="top-link" type="button" :disabled="state.busy !== null"
+            :aria-pressed="state.view === 'open'" title="Open an example, a benchmark problem or your own" @click="state.view = 'open'">
+            <Icon name="folder" /><span class="hide-narrow">Open another</span>
+          </button>
+          <a v-if="embedded" class="top-link" :href="`./${link}`" target="_blank" rel="noopener" title="Open in a new tab">
+            <Icon name="external" /><span class="hide-narrow">New tab</span>
+          </a>
+          <button v-if="embedded" class="top-link" type="button" :title="fullscreen ? 'Leave full screen' : 'Full screen'"
+            @click="toggleFullscreen">
+            <Icon :name="fullscreen ? 'collapse' : 'expand'" /><span class="hide-narrow">{{ fullscreen ? "Exit" : "Full screen" }}</span>
+          </button>
+        </div>
       </div>
     </header>
 
-    <nav class="tabs" role="tablist" aria-label="Views">
-      <button v-for="(view, k) in VIEWS" :id="`tab-${view.key}`" :key="view.key" class="tab" type="button" role="tab"
-        :aria-selected="state.view === view.key" :tabindex="state.view === view.key || (landing && view.key === 'problem') ? 0 : -1"
-        :disabled="!enabled[view.key]" @click="show(view.key)" @keydown="onKey($event, k)">
-        {{ view.label }}
-        <span v-if="RUNS[state.busy] === view.key" class="spinner tab-spinner"><span class="sr-only">running</span></span>
-        <span v-else-if="view.key === 'results' && state.result" class="tab-dot" aria-hidden="true"></span>
-      </button>
+    <nav v-if="tabbed" class="tabs" role="tablist" aria-label="Views">
+      <div class="tabs-inner">
+        <button v-for="(view, k) in VIEWS" :id="`tab-${view.key}`" :key="view.key" class="tab" type="button" role="tab"
+          :aria-selected="state.view === view.key" :tabindex="state.view === view.key || (landing && view.key === 'problem') ? 0 : -1"
+          :disabled="!enabled[view.key]" @click="show(view.key)" @keydown="onKey($event, k)">
+          {{ view.label }}
+          <span v-if="RUNS[state.busy] === view.key" class="spinner tab-spinner"><span class="sr-only">running</span></span>
+          <span v-else-if="view.key === 'results' && state.result" class="tab-dot" aria-hidden="true"></span>
+        </button>
+      </div>
     </nav>
 
-    <main class="main" :class="{ wide: state.view === 'problem' && state.problem }" role="tabpanel"
-      :aria-labelledby="state.view === 'open' ? undefined : `tab-${state.view}`" :aria-label="state.view === 'open' ? 'Open a problem' : undefined">
+    <main class="main" :class="{ landing }" :role="landing ? undefined : 'tabpanel'"
+      :aria-labelledby="landing ? undefined : `tab-${state.view}`" :aria-label="landing ? 'Open a problem' : undefined">
       <div v-if="state.error" class="alert" role="alert">
         <Icon name="alert" />
         <div>
@@ -173,37 +189,52 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
 .shell {
   /* the height of the tabs, under which the search of a problem stays */
   --tabs-height: calc(2.75rem + 1px);
+  /* the width of the page with its padding, which the header, the tabs, the content and the
+     footer share */
+  --page-max: 1400px;
+  --page-pad: 1.5rem;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
 }
 
+.shell.width-narrow {
+  --page-max: calc(64rem + 2 * var(--page-pad));
+}
+
+.shell.width-full {
+  --page-max: none;
+}
+
 .top {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  min-height: 56px;
-  padding: 12px 1.5rem;
   background: var(--bg);
   color: var(--text);
+}
+
+/* the header alone, without the tabs below it, is closed by a hairline */
+.top.ruled {
+  border-bottom: 1px solid var(--border);
+}
+
+.top-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  max-width: var(--page-max);
+  min-height: 56px;
+  margin: 0 auto;
+  padding: 12px var(--page-pad);
 }
 
 .brand {
   display: flex;
   align-items: center;
+  gap: 0.6rem;
   flex: none;
-}
-
-/* the clear space of the lockup reaches into the padding of the header, so its mark lines up
-   with the content below */
-.lockup {
-  display: block;
-  flex: none;
-  margin: -8px 0 -8px -8px;
 }
 
 .mark {
-  display: none;
+  display: block;
   flex: none;
 }
 
@@ -214,12 +245,31 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
 }
 
 .brand-name {
-  padding-left: 1rem;
-  border-left: 1px solid var(--border);
-  font-weight: 600;
-  font-size: 1rem;
+  font-weight: 650;
+  font-size: 1.125rem;
   line-height: 1.5rem;
+  letter-spacing: -0.01em;
   white-space: nowrap;
+}
+
+.tagline {
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tagline a {
+  color: inherit;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+.tagline a:hover {
+  color: var(--text);
 }
 
 .current {
@@ -261,14 +311,45 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   font-variant-numeric: tabular-nums;
 }
 
+/* the text of the last link ends where the content below does */
 .top-actions {
   display: flex;
+  align-items: center;
   gap: 0.25rem;
   margin-left: auto;
+  margin-right: -0.5rem;
   flex: none;
 }
 
-.top .button.quiet[aria-pressed="true"] {
+/* the links and actions of the header: quiet text with an icon, ink on hover */
+.top-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.top-link:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.top-link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.top-link[aria-pressed="true"] {
   color: var(--text);
   background: var(--selected);
 }
@@ -277,11 +358,17 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   position: sticky;
   top: 0;
   z-index: 5;
-  display: flex;
-  gap: 0.25rem;
-  padding: 0 1.5rem;
   border-bottom: 1px solid var(--border);
   background: var(--bg);
+}
+
+.tabs-inner {
+  display: flex;
+  gap: 0.25rem;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  /* the first tab's label lines up with the mark above it */
+  padding: 0 calc(var(--page-pad) - 0.9rem);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -348,40 +435,30 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   gap: 1.25rem;
   align-content: start;
   width: 100%;
-  max-width: 1400px;
+  max-width: var(--page-max);
   margin: 0 auto;
-  padding: 1.25rem 1.5rem 2.5rem;
+  padding: 1.25rem var(--page-pad) 2.5rem;
   flex: 1;
 }
 
-/* the page of a problem uses the whole width for its tables */
-.main.wide {
-  max-width: none;
+/* the page which opens a problem breathes below the header */
+.main.landing {
+  padding-block: 3.5rem 4rem;
 }
 
 @media (max-width: 760px) {
-  .top {
+  .shell {
+    /* whole pixels, on which the edges of the mark and of the cards fall */
+    --page-pad: 12px;
+  }
+
+  .top-inner {
     flex-wrap: wrap;
     gap: 0.5rem 0.75rem;
-    /* whole pixels, on which the edges of the mark and of the cards fall */
-    padding: 12px;
   }
 
-  .brand {
-    gap: 0.6rem;
-  }
-
-  .lockup {
+  .tagline {
     display: none;
-  }
-
-  .mark {
-    display: block;
-  }
-
-  .brand-name {
-    padding-left: 0;
-    border-left: 0;
   }
 
   .current {
@@ -397,9 +474,9 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
     flex-wrap: wrap;
   }
 
-  .tabs {
+  .tabs-inner {
     gap: 0;
-    padding: 0 0.5rem;
+    padding: 0 calc(var(--page-pad) - 0.65rem);
   }
 
   .tab {
@@ -407,10 +484,20 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   }
 
   .main {
-    padding: 1rem 12px 2rem;
+    padding-block: 1rem 2rem;
+  }
+
+  .main.landing {
+    padding-block: 2rem 2.5rem;
   }
 
   .hide-narrow {
+    display: none;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 900px) {
+  .tagline {
     display: none;
   }
 }

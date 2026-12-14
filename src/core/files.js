@@ -123,3 +123,87 @@ export async function readUpload(chosen) {
   }
   return entries;
 }
+
+/**
+ * The link to the content of a file: a page of a file on GitHub (`github.com/<owner>/<repo>/blob/
+ * <ref>/<path>`) as the link to its raw content, which GitHub serves to another site; any other
+ * link as it is.
+ *
+ * @param {string} url the link
+ * @returns {string} the link to fetch
+ */
+export function rawUrl(url) {
+  const page = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:blob|raw)\/(.+)$/.exec(url);
+  return page ? `https://raw.githubusercontent.com/${page[1]}/${page[2]}/${page[3]}` : url;
+}
+
+/**
+ * The files a YAML of PEtab names, its tables and its models, as it writes them: every value
+ * which ends in `.tsv`, `.xml` or `.sbml`, in a list, after a key or as a `location`.
+ *
+ * @param {string} yaml the text of the YAML
+ * @returns {string[]} the names, each once, in their order
+ */
+export function namedFiles(yaml) {
+  const names = [];
+  for (const line of yaml.split(/\r?\n/)) {
+    const content = line.replace(/(^|\s)#.*$/, "");
+    for (const [, quoted, bare] of content.matchAll(/["']([^"']+\.(?:tsv|xml|sbml))["']|([^\s"'[\]{},]+\.(?:tsv|xml|sbml))(?=[\s,\]}]|$)/gi)) {
+      const name = quoted ?? bare;
+      if (!names.includes(name)) names.push(name);
+    }
+  }
+  return names;
+}
+
+/** Whether bytes are a zip: its local header `PK\x03\x04`. */
+const isZip = (bytes) => bytes.length > 3 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+
+/**
+ * The entries of a problem behind a link: a zip, unpacked, or the YAML of a problem with the
+ * files it names, fetched beside it.
+ *
+ * @param {string} url the link to a zip or to a YAML
+ * @param {{fetch?: typeof fetch, onProgress?: (done: number, total: number) => void}} [options]
+ * @returns {Promise<{path: string, data: string|Uint8Array}[]>} the entries, for `problemFiles`
+ * @throws {UploadError} for a link which is none, which cannot be fetched or which holds neither
+ */
+export async function readUrl(url, { fetch: get = globalThis.fetch, onProgress } = {}) {
+  let address;
+  try {
+    address = new URL(rawUrl(url.trim()));
+  } catch {
+    throw new UploadError(`${url} is no link: a problem is opened from the link to its YAML or its zip.`);
+  }
+  if (address.protocol !== "https:" && address.protocol !== "http:") {
+    throw new UploadError(`${url} is no link of the web: a problem is opened from the link to its YAML or its zip.`);
+  }
+  const bytesOf = async (target, name) => {
+    let response;
+    try {
+      response = await get(target.href);
+    } catch (error) {
+      throw new UploadError(
+        `${name} could not be fetched (${error.message}): the network is off, or its host does not permit reads from another site.`,
+      );
+    }
+    if (!response.ok) throw new UploadError(`${name} could not be fetched: HTTP ${response.status} from ${target.host}.`);
+    return new Uint8Array(await response.arrayBuffer());
+  };
+  const file = decodeURIComponent(address.pathname.split("/").pop() || "problem.yaml");
+  const first = await bytesOf(address, file);
+  if (isZip(first)) return unzip(first);
+  const yaml = textOf(file, first);
+  const names = namedFiles(yaml);
+  let done = 0;
+  onProgress?.(0, names.length);
+  const named = await Promise.all(
+    names.map(async (name) => {
+      const data = await bytesOf(new URL(name, address), name);
+      done += 1;
+      onProgress?.(done, names.length);
+      return { path: name, data };
+    }),
+  );
+  return [{ path: /\.ya?ml$/i.test(file) ? file : "problem.yaml", data: yaml }, ...named];
+}

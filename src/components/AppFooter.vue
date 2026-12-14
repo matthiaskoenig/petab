@@ -39,7 +39,7 @@ onBeforeUnmount(() => {
   <footer ref="footer" class="footer" data-testid="app-footer">
     <div class="footer-inner">
       <span class="footer-part">
-        PEtab dashboard · <a :href="DOCUMENTATION_URL" target="_blank" rel="noopener">Documentation</a>
+        PEtab · <a :href="DOCUMENTATION_URL" target="_blank" rel="noopener">Documentation</a>
         · <span class="nowrap"><a :href="REPOSITORY_URL" target="_blank" rel="noopener">GitHub</a> (MIT)</span>
       </span>
       <span class="footer-part">
@@ -64,14 +64,15 @@ onBeforeUnmount(() => {
   color: var(--muted);
   font-size: 0.78rem;
 }
+/* as wide as the page above it (`--page-max` and `--page-pad` of the shell) */
 .footer-inner {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.125rem 1.5rem;
-  max-width: 1400px;
+  max-width: var(--page-max, 1400px);
   margin: 0 auto;
-  padding: 0.5rem 1.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  padding: 0.5rem var(--page-pad, 1.5rem) calc(0.5rem + env(safe-area-inset-bottom, 0px));
 }
 /* the links: ink-muted with the vermilion underline of every link, ink on hover */
 .footer a {
@@ -93,7 +94,7 @@ onBeforeUnmount(() => {
 }
 @media (max-width: 760px) {
   .footer-inner {
-    padding: 0.375rem 12px calc(0.375rem + env(safe-area-inset-bottom, 0px));
+    padding-block: 0.375rem calc(0.375rem + env(safe-area-inset-bottom, 0px));
   }
 }
 </style>

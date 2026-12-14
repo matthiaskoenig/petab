@@ -1,6 +1,8 @@
-// The documentation of the dashboard: the page "PEtab in the browser" of the documentation of
-// sbmlsim-core, which says what the dashboard does and runs, with the links to PEtab of the
-// engine and to the repository of the dashboard.
+// The links of the page beyond itself: its own documentation, published under docs/ of the site
+// of the dashboard (docs/ of this repository, built by Zensical), and the PEtab standard.
 
-/** The documentation the header, the footer and the page which opens a problem link to. */
-export const DOCUMENTATION_URL = "https://matthiaskoenig.github.io/sbmlsim-core/petab_dashboard/";
+/** The documentation the header and the footer link to. */
+export const DOCUMENTATION_URL = "https://matthiaskoenig.github.io/petab/docs/";
+
+/** The PEtab standard, the format of the problems the dashboard opens. */
+export const PETAB_URL = "https://petab.readthedocs.io/en/latest/";

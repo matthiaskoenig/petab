@@ -50,16 +50,16 @@ describe("the markdown of a README", () => {
   });
 
   it("reads the tables of GitHub, a table without a header too", () => {
-    const readme = readFileSync(path.join(EXAMPLES, "midazolam_iv_po", "README.md"), "utf8");
+    const readme = readFileSync(path.join(EXAMPLES, "midazolam_error_model", "README.md"), "utf8");
     const table = markdown(readme).find((block) => block.type === "table");
     expect(table.head.every((cell) => cell.length === 0)).toBe(true);
     expect(table.rows[0][0]).toEqual([{ kind: "text", text: "source" }]);
     expect(table.rows.map((row) => row.length)).toEqual(table.rows.map(() => 2));
-    expect(plainText([table])).toMatch(/769 measurements of 27 studies/);
+    expect(plainText([table])).toMatch(/100 measurements of 2 studies/);
   });
 
   it("reads every README of the examples into blocks with a title", () => {
-    for (const id of ["Boehm_JProteomeRes2014", "hctz_iv", "midazolam_iv_po", "tirzepatide_sc"]) {
+    for (const id of ["Boehm_JProteomeRes2014", "Perelson_Science1996", "hctz_iv", "midazolam_error_model"]) {
       const blocks = markdown(readFileSync(path.join(EXAMPLES, id, "README.md"), "utf8"));
       expect(blocks[0]).toMatchObject({ type: "heading", level: 1 });
       expect(blocks.length).toBeGreaterThan(2);

@@ -109,15 +109,15 @@ describe("the page of a problem", () => {
 
   it("keeps the rows of a table of the README which match, and its header", async () => {
     vi.useFakeTimers();
-    const { element, app } = await mount((store) => store.openExample("midazolam_iv_po"));
+    const { element, app } = await mount((store) => store.openExample("midazolam_error_model"));
     const tables = () => [...element.querySelectorAll(".about .md-table")];
     const all = tables().map((table) => table.querySelectorAll("tbody tr").length);
-    expect(all).toEqual([5, 16, 11, 8, 1, 27, 6, 6]);
-    await type(element, "Allonen1981");
+    expect(all).toEqual([6, 16, 7, 6, 8, 1, 2, 6]);
+    await type(element, "Mandema1992");
     // the row of the data in the table of the source, the row of the study in the table of the export
     expect(tables().map((table) => table.querySelectorAll("tbody tr").length)).toEqual([1, 1]);
     expect(tables()[1].querySelectorAll("thead th").length).toBeGreaterThan(1);
-    expect([...element.querySelectorAll(".about tbody mark")].map((mark) => mark.textContent)).toContain("Allonen1981");
+    expect([...element.querySelectorAll(".about tbody mark")].map((mark) => mark.textContent)).toContain("Mandema1992");
     element.querySelector("button.clear").click();
     await nextTick();
     await nextTick();

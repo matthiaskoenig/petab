@@ -1,5 +1,5 @@
 // The state of the dashboard and what changes it: opening a problem (an example, a problem of the
-// PEtab benchmark collection or an upload),
+// PEtab benchmark collection, an upload or a link),
 // fitting it, analysing it (the Fisher information and the profiles at a point, the global
 // sensitivity over the bounds), cancelling what runs. The components read the state and call the
 // actions; the engine (the worker of the fit) comes in from outside, so a test drives the store
@@ -20,7 +20,7 @@ import {
 
 import { BENCHMARK, benchmarkFiles } from "./core/benchmark.js";
 import { exampleDocuments, exampleFiles, EXAMPLES } from "./core/examples.js";
-import { problemFiles, readUpload } from "./core/files.js";
+import { problemFiles, readUpload, readUrl } from "./core/files.js";
 import { buildIndex } from "./core/links.js";
 import { noiseParameters } from "./core/noise.js";
 import { modelEntities } from "./core/sbml.js";
@@ -40,19 +40,41 @@ export const VIEWS = [
 const noAnalyses = () => ({ fisher: null, profile: null, sensitivity: null });
 
 /**
- * The query of the link to a problem, `?example=<id>` or `?benchmark=<id>`; none for an upload,
- * which only the machine of its reader has.
+ * The query of the link to a problem, `?example=<id>`, `?benchmark=<id>` or `?url=<link>`; none
+ * for an upload, which only the machine of its reader has.
  */
 export function problemLink(problem) {
   if (problem?.source === "example") return `?example=${encodeURIComponent(problem.example.id)}`;
   if (problem?.source === "benchmark") return `?benchmark=${encodeURIComponent(problem.benchmark.id)}`;
+  if (problem?.source === "url") return `?url=${encodeURIComponent(problem.url)}`;
   return "";
 }
 
-/** The problem a query links to: `{ kind: "example"|"benchmark", id }`, `null` for none. */
+/**
+ * The title of a problem behind a link: the name of its YAML, else of the folder of its
+ * `problem.yaml` or of its zip.
+ */
+export function linkTitle(link, yaml) {
+  const stem = yaml.replace(/\.ya?ml$/i, "");
+  if (stem !== "problem") return stem;
+  let parts = [];
+  try {
+    parts = new URL(link).pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  } catch {
+    // no link: the generic title
+  }
+  const last = parts.at(-1) ?? "";
+  if (!/^problem\.ya?ml$/i.test(last)) return last.replace(/\.(ya?ml|zip)$/i, "") || "Problem from a link";
+  // the folder of problem.yaml, above a folder of a version of PEtab (`.../Boehm/v2/problem.yaml`)
+  const folders = parts.slice(0, -1);
+  if (folders.length > 1 && /^v\d+$/i.test(folders.at(-1))) folders.pop();
+  return folders.at(-1) || "Problem from a link";
+}
+
+/** The problem a query links to: `{ kind: "example"|"benchmark"|"url", id }`, `null` for none. */
 export function linkedProblem(search) {
   const query = new URLSearchParams(search);
-  for (const kind of ["example", "benchmark"]) {
+  for (const kind of ["example", "benchmark", "url"]) {
     const id = query.get(kind);
     if (id) return { kind, id };
   }
@@ -119,7 +141,7 @@ export function createStore({ engine, cores = 4, fetch: download = (...args) => 
    * the engine busy after a problem opened, for the action which opened it.
    */
   async function open(
-    { files, yaml, title, source, example = null, benchmark = null, readme = null, license = null, reference = null },
+    { files, yaml, title, source, example = null, benchmark = null, url = null, readme = null, license = null, reference = null },
     { again = false, as = null, hold = false } = {},
   ) {
     if (state.busy) return false;
@@ -139,6 +161,7 @@ export function createStore({ engine, cores = 4, fetch: download = (...args) => 
         source,
         example,
         benchmark,
+        url,
         // what the page tells about the problem beside its tables: its README and its license as
         // texts, and the log-likelihood the results compare a fit with
         readme,
@@ -250,10 +273,39 @@ export function createStore({ engine, cores = 4, fetch: download = (...args) => 
     return open({ ...problem, title: name === "problem" ? "Uploaded problem" : name, source: "upload" });
   }
 
+  /**
+   * Opens the problem behind a link: a zip, or the YAML of a problem with the files it names
+   * beside it, downloaded while the page says how far.
+   */
+  async function openUrl(url) {
+    if (state.busy) return false;
+    state.error = null;
+    const link = url.trim();
+    const name = link.split(/[?#]/)[0].split("/").filter(Boolean).pop() ?? link;
+    state.busy = "opening";
+    state.stage = `Downloading ${name}`;
+    let problem;
+    try {
+      const entries = await readUrl(link, {
+        fetch: download,
+        onProgress: (done, total) => (state.stage = `Downloading the files of ${name}: ${done} of ${total}`),
+      });
+      problem = problemFiles(entries);
+    } catch (error) {
+      state.error = { title: "The link holds no PEtab problem", message: error.message };
+      return false;
+    } finally {
+      state.busy = null;
+      state.stage = "";
+    }
+    return open({ ...problem, title: linkTitle(link, problem.yaml), source: "url", url: link });
+  }
+
   /** Opens the problem of a link (`linkedProblem`). */
   async function openLinked(link) {
     if (link?.kind === "example") return openExample(link.id);
     if (link?.kind === "benchmark") return openBenchmark(link.id);
+    if (link?.kind === "url") return openUrl(link.id);
     return false;
   }
 
@@ -449,5 +501,5 @@ export function createStore({ engine, cores = 4, fetch: download = (...args) => 
     state.error = null;
   }
 
-  return { state, point, openExample, openBenchmark, openUpload, openLinked, fit, fisher, profile, sensitivity, cancel, dismissError, takeSteps };
+  return { state, point, openExample, openBenchmark, openUpload, openUrl, openLinked, fit, fisher, profile, sensitivity, cancel, dismissError, takeSteps };
 }
