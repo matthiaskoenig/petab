@@ -47,8 +47,9 @@ const DRAWN_SCALED = `[...document.querySelectorAll(".plot")].filter((p) => { co
 const TEXTS_CUT = `[...document.querySelectorAll("[data-plot=cost] svg.sbmlsim-figure, [data-plot=parameters] svg.sbmlsim-figure")].flatMap((svg) => [...svg.querySelectorAll(".sbmlsim-text text")].filter((t) => { const clipped = t.closest("[clip-path]"); const clip = clipped?.getAttribute("clip-path").match(/#([^)]+)/)?.[1]; const rect = clip && svg.getElementById(clip)?.querySelector("rect"); if (!rect) return false; const [x, width] = [Number(rect.getAttribute("x")), Number(rect.getAttribute("width"))]; const box = t.getBBox(); const m = clipped.getScreenCTM().inverse().multiply(t.getScreenCTM()); const left = m.a * box.x + m.e; return left < x - 0.5 || left + m.a * box.width > x + width + 0.5; }).map((t) => t.textContent))`;
 
 /** Whether the footer, with the name of the page, is pinned to the bottom of the window at the
- * top, the middle and the end of the page, and the page ends above it. */
-const FOOTER_PINNED = `(() => { const footer = document.querySelector("[data-testid=app-footer]"); const pinned = () => { const box = footer.getBoundingClientRect(); return box.height > 0 && Math.abs(box.bottom - innerHeight) <= 1 && footer.textContent.includes("PEtab · Documentation"); }; const ok = [0, 0.5, 1].every((at) => { scrollTo(0, at * (document.documentElement.scrollHeight - innerHeight)); return pinned(); }); const end = document.querySelector("main").getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1; scrollTo(0, 0); return ok && end && document.documentElement.scrollHeight > innerHeight; })()`;
+ * top, the middle and the end of the page, and the page ends above it; the page of a problem
+ * fits the window, the results of a narrow screen scroll. */
+const FOOTER_PINNED = `(() => { const footer = document.querySelector("[data-testid=app-footer]"); const pinned = () => { const box = footer.getBoundingClientRect(); return box.height > 0 && Math.abs(box.bottom - innerHeight) <= 1 && footer.textContent.includes("PEtab · Documentation"); }; const ok = [0, 0.5, 1].every((at) => { scrollTo(0, at * (document.documentElement.scrollHeight - innerHeight)); return pinned(); }); const end = document.querySelector("main").getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1; scrollTo(0, 0); return ok && end; })()`;
 
 /** The documentation of the dashboard (`src/docs.js`). */
 const DOCUMENTATION_URL = "https://petab.de/docs/";
@@ -263,7 +264,7 @@ async function main() {
     await click(`document.querySelector("[data-example=Boehm_JProteomeRes2014]")`);
     await until(`[...document.querySelectorAll("[role=tab]")].find((t) => t.textContent.includes("Fit") && !t.disabled)`, "the problem to open");
     // the page of the problem: its overview and its tables, and a search over both
-    await until(`document.querySelector(".facts .stats") && document.querySelectorAll(".explorer tbody tr").length === 48 && location.search === "?example=Boehm_JProteomeRes2014"`, "the overview and the tables of Boehm");
+    await until(`document.querySelector(".facts-card .stats") && document.querySelectorAll(".explorer tbody tr").length === 48 && location.search === "?example=Boehm_JProteomeRes2014"`, "the overview and the tables of Boehm");
     await evaluate(`(() => { const input = document.querySelector("input[name=search]"); input.value = "pSTAT5A_rel"; input.dispatchEvent(new Event("input")); return true; })()`);
     await until(`document.querySelectorAll(".explorer tbody tr").length === 16 && document.querySelector(".search-summary").textContent.trim().startsWith("18 rows in 3 tables") && document.querySelector(".explorer tbody mark")`, "the rows of the search");
     await click(`document.querySelector("button.clear")`);

@@ -139,11 +139,12 @@ watch(() => props.highlight, reveal, { immediate: true, flush: "post" });
 </template>
 
 <style scoped>
-/* at most as high as the window leaves it with its title and its tabs, below the sticky tabs
-   and search of the page and above its pinned footer */
+/* at most as high as the window leaves it below the header, the tabs, the title of the problem
+   with its search and the tabs of the tables, and above the pinned footer: the page of a problem
+   fits the window, and the table scrolls in it */
 .data-table {
   overflow: auto;
-  max-height: max(20rem, calc(100vh - 14rem - var(--footer-height, 0px)));
+  max-height: max(20rem, calc(100vh - 16.5rem - var(--footer-height, 0px)));
   border: 1px solid var(--border);
   border-radius: var(--radius-small);
   background: var(--raised);
@@ -187,7 +188,7 @@ th {
   align-items: center;
   gap: 0.3rem;
   width: 100%;
-  padding: 0.5rem 0.75rem;
+  padding: 0.4rem 0.65rem;
   border: 0;
   background: none;
   font-weight: 600;
@@ -216,7 +217,7 @@ th[aria-sort="descending"] .sort {
 }
 
 td {
-  padding: 0.38rem 0.75rem;
+  padding: 0.3rem 0.65rem;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
   max-width: 26rem;
