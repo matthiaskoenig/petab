@@ -1,7 +1,7 @@
 // The end-to-end check of the dashboard in a real browser: the built app (`npm run build`) served
 // from a sub-path, driven in headless Chrome over the DevTools protocol. It opens Boehm on its
 // page of the overview and the tables, filters them by a search and clears it, fits it from two
-// starts, checks that the results show the eight plots of the fit report in their
+// starts, which leads on to its results and the analyses of its best fit, checks that the results show the eight plots of the fit report in their
 // groups and its noise parameters marked with a row per error group, expands a plot to the full
 // window and closes it with Escape, downloads a plot as SVG and as PNG, and draws the report in
 // the dark theme and on a narrow screen, the footer pinned to the bottom of the window, the texts of the costs and the parameters inside their
@@ -266,6 +266,10 @@ async function main() {
     await evaluate(`(() => { const input = document.querySelector("input[name=starts]"); input.value = "2"; input.dispatchEvent(new Event("input")); document.querySelector("form").requestSubmit(); return true; })()`);
     await until(`${button("See the results")}`, "the fit");
     step("Boehm opens and fits from two starts");
+    // a finished fit leads on to its results and to the analyses of its best fit
+    const nexts = await evaluate(`[...document.querySelectorAll(".result-link button")].map((b) => b.textContent.trim())`);
+    if (nexts.join("|") !== "Identifiability|Sensitivity|See the results") throw new Error(`the fit leads on to ${nexts.join(", ")}`);
+    step("the finished fit leads on to the results, the identifiability and the sensitivity");
 
     await click(`[...document.querySelectorAll("button")].find((b) => b.textContent.includes("See the results"))`);
     const groups = await until(
@@ -349,7 +353,10 @@ async function main() {
     // no black and no ink of the light theme, such as the error bars of bars, on the dark page
     const fitsNarrow = `document.documentElement.scrollWidth <= 390 && document.querySelectorAll(".plot svg.sbmlsim-figure [fill='#000000'], .plot svg.sbmlsim-figure [stroke='#000000']").length === 0
       && [...document.querySelectorAll(".plot svg.sbmlsim-figure .sbmlsim-element path")].every((path) => getComputedStyle(path).stroke !== "rgb(27, 31, 36)")`;
-    await tab("identifiability");
+    // the end of the results leads on to the identifiability, shown from its top
+    await tab("results");
+    await click(`[...document.querySelectorAll("section.next button")].find((b) => b.textContent.trim() === "Identifiability")`);
+    await until(`document.getElementById("tab-identifiability").getAttribute("aria-selected") === "true" && scrollY === 0`, "the identifiability from its top");
     await until(`document.querySelector("[data-plot=correlation] svg.sbmlsim-figure")`, "the correlations of the Fisher information");
     const point = await evaluate(`document.querySelector(".point").textContent`);
     if (!point.includes("best fit")) throw new Error(`the analyses are not at the best fit: ${point}`);

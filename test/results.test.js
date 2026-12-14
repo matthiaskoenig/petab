@@ -76,9 +76,12 @@ function resultOf(runs, extra = {}) {
 }
 
 const mounted = [];
+/** The state of the view mounted last. */
+let current = null;
 
 async function mount(result) {
-  const state = reactive({ problem: { title: "Perelson 1996", summary: markRaw(summary), example: null }, settings: {}, result: markRaw(result) });
+  const state = reactive({ view: "results", problem: { title: "Perelson 1996", summary: markRaw(summary), example: null }, settings: {}, result: markRaw(result) });
+  current = state;
   const element = document.createElement("div");
   document.body.append(element);
   const app = createApp({ provide: { store: { state } }, render: () => h(ResultsView) });
@@ -127,6 +130,20 @@ describe("the fit report of the results view", () => {
     }
     // the single plots of a problem of one observable share their rows in pairs
     for (const plot of element.querySelectorAll(".plot")) expect(plot.classList.contains("wide")).toBe(false);
+  });
+
+  it("leads on to the analyses of the best fit at its end, each from the top of its view", async () => {
+    const element = await mount(resultOf([run(0, 12), run(1, 14)]));
+    const next = element.querySelector("section.next");
+    // after the plots of the report
+    expect(element.querySelector(".results").lastElementChild).toBe(next);
+    const buttons = [...next.querySelectorAll("button")];
+    expect(buttons.map((button) => button.textContent.trim())).toEqual(["Identifiability", "Sensitivity"]);
+    expect(buttons[0].classList.contains("primary")).toBe(true);
+    window.scrollTo = vi.fn();
+    buttons[0].click();
+    expect(current.view).toBe("identifiability");
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 });
   });
 
   it("notes the plots of a best point which could not be evaluated, and draws the others", async () => {
