@@ -6,7 +6,7 @@ import path from "node:path";
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { loadPlot } from "../../../js/plot.mjs";
+import { loadPlot } from "sbmlsim-core/plot";
 import { DARK, cardSpans, layoutSpec, sizeFigure, spansRow, themed } from "../src/core/layout.js";
 import { runtimeDir } from "./helpers.js";
 
@@ -233,7 +233,7 @@ describe("cardSpans", () => {
 
 const runtime = runtimeDir();
 
-describe.skipIf(runtime === null)("sizeFigure through plot.wasm", () => {
+describe("sizeFigure through plot.wasm", () => {
   let plot;
   beforeAll(async () => {
     plot = await loadPlot(readFileSync(path.join(runtime, "plot.wasm")));

@@ -2,7 +2,7 @@
 // likelihood or log posterior of PEtab, the cost of the optimizer less a constant), a `figure/1`
 // spec which plot.wasm draws (`attachFigure`, and `FigureHandle.update` as the values come in).
 
-/** The colour of the best start: the ink of sbmlsim-core (docs/stylesheets/brand.css), which the
+/** The colour of the best start: the ink of sbmlsim-core (docs/stylesheets/brand.css of sbmlsim-core), which the
  * dark page draws in its light ink (`themed` of layout.js), 16.4:1 on the light and 14.4:1 on the
  * dark card, apart from the colours of the other starts by its weight too. */
 export const BEST_COLOR = "#1d2024";

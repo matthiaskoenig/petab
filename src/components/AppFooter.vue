@@ -4,13 +4,14 @@
 // to its notes), where its code is, and whose lab develops it, with a link to the website of
 // the lab.
 
-const REPOSITORY_URL = "https://github.com/matthiaskoenig/sbmlsim-core";
+const REPOSITORY_URL = "https://github.com/matthiaskoenig/petab";
+const CORE_URL = "https://github.com/matthiaskoenig/sbmlsim-core";
 const DOCS_URL = "https://matthiaskoenig.github.io/sbmlsim-core/";
 const LAB_URL = "https://livermetabolism.com";
 
 /** The release of sbmlsim-core the dashboard is built with, set by `vite.config.js`. */
 const version = __SBMLSIM_CORE_VERSION__;
-const releaseUrl = `${REPOSITORY_URL}/releases/tag/v${version}`;
+const releaseUrl = `${CORE_URL}/releases/tag/v${version}`;
 </script>
 
 <template>

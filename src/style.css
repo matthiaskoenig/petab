@@ -1,5 +1,5 @@
 /* The look of the dashboard: the identity of sbmlsim-core, as on its documentation
-   (docs/stylesheets/brand.css, the mark in docs/images/brand/), light and dark by `data-theme` on
+   (docs/stylesheets/brand.css of sbmlsim-core, the mark in src/assets/brand/), light and dark by `data-theme` on
    the root, which follows the documentation or the system.
 
    The tokens are the ones of brand.css: the page on canvas, the cards on surface, hairlines in

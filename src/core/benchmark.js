@@ -2,7 +2,7 @@
 // `uv run scripts/petab_benchmark.py index` from the pinned commit of the collection): a problem
 // the collection has in PEtab v2 is downloaded from GitHub at that commit, one it has in PEtab v1
 // only from the conversion to PEtab v2 of sbmlsim which the build serves beside the page
-// (`public/benchmark/`, written by `npm run assets`). Nothing is loaded before a problem is opened.
+// (`public/benchmark/`, written by `npm run benchmark`). Nothing is loaded before a problem is opened.
 
 import index from "../../benchmark/index.json";
 
@@ -111,11 +111,13 @@ export async function benchmarkFiles(entry, { fetch: get = globalThis.fetch, bas
       try {
         response = await get(`${url}${name}`);
       } catch (error) {
-        throw new Error(`the file ${name} of ${entry.id} could not be downloaded from ${where} (${error.message}): is the network on?`);
+        throw new Error(`the file ${name} of ${entry.id} could not be downloaded from ${where} (${error.message}): is the network on?`, {
+          cause: error,
+        });
       }
       if (!response.ok) {
         const missing = response.status === 404 && entry.encoding === "converted"
-          ? ": this build of the dashboard carries no conversions of the collection (npm run assets after uv run scripts/petab_benchmark.py download)"
+          ? ": this build of the dashboard carries no conversions of the collection (npm run benchmark after uv run scripts/petab_benchmark.py download)"
           : "";
         throw new Error(`the file ${name} of ${entry.id} could not be downloaded from ${where}: HTTP ${response.status}${missing}`);
       }

@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { createApp, h, markRaw, nextTick, reactive } from "vue";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { createFitPlots, loadPlot } from "../../../js/plot.mjs";
+import { createFitPlots, loadPlot } from "sbmlsim-core/plot";
 import { exampleTables, runtimeDir } from "./helpers.js";
 
 const runtime = runtimeDir();
@@ -93,7 +93,7 @@ async function mount(result) {
 
 const card = (element, key) => element.querySelector(`.plot[data-plot="${key}"]`);
 
-describe.skipIf(runtime === null)("the fit report of the results view", () => {
+describe("the fit report of the results view", () => {
   beforeAll(async () => {
     renderer.plot = await loadPlot(readFileSync(path.join(runtime, "plot.wasm")));
   });

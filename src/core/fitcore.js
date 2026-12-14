@@ -1,7 +1,8 @@
-// The engine side of the dashboard: it opens a PEtab v2 problem with the inline host of
-// sbmlsim-core on a pool of workers, fits it and analyses a point of it. It knows nothing of the page, so the worker of
-// the dashboard and a test drive the same code; the host comes in as `core`, the object the
-// inline build defines (`sbmlsimCore`).
+// The engine side of the dashboard: it opens a PEtab v2 problem with the host of sbmlsim-core on
+// a pool of workers, fits it and analyses a point of it. It knows nothing of the page, so the
+// worker of the dashboard and a test drive the same code; the host comes in as `core`, the
+// functions of the npm package sbmlsim-core it calls (`createCompiler`, `createPool`,
+// `createRuntime` and `openPetab`), and the workers of the pool as `createWorker`.
 
 /** The statuses of a run which reached a tolerance of its own, not a stop from outside: `FIT_CONVERGED` of the host. */
 export const CONVERGED = new Set([
@@ -42,31 +43,31 @@ export function summaryOf(problem) {
  * Opens a problem on a pool of workers, or on the thread of the caller where no pool can be made.
  *
  * @param {object} options
- * @param {object} options.core the inline host of sbmlsim-core
+ * @param {object} options.core the functions of sbmlsim-core: `createCompiler`, `createPool`,
+ *   `createRuntime` and `openPetab`
  * @param {{engine: BufferSource, mathlib: BufferSource, compiler: BufferSource}} options.wasm
  * @param {Record<string, string>} options.files the files of the problem by their names
  * @param {string} [options.yaml] the name of its YAML
  * @param {number} [options.workers] the workers of the pool
- * @param {() => Worker} [options.createWorker] how a worker of the pool is made
+ * @param {() => Worker} options.createWorker how a worker of the pool is made
  * @param {object} [options.options] the options of `openPetab` (the tolerances of the integrator)
  * @returns {Promise<{problem: object, summary: object, workers: number, fallback: string|null,
  *   close: () => Promise<void>}>}
  */
 export async function openProblem({ core, wasm, files, yaml, workers, createWorker, options = {} }) {
   const compiler = await core.createCompiler({ compiler: wasm.compiler });
-  const spawn = createWorker ?? core.blobWorkers();
   let pool = null;
   let runtime = null;
   let fallback = null;
   try {
     // a pool makes its workers at its first simulation: one worker made and stopped here finds
     // a browser which does not let a worker start a worker before the fit, not in its middle
-    const probe = spawn();
+    const probe = createWorker();
     await Promise.resolve(probe.terminate?.()).catch(() => {});
     pool = await core.createPool({
       engine: wasm.engine,
       mathlib: wasm.mathlib,
-      createWorker: spawn,
+      createWorker,
       ...(workers === undefined ? {} : { workers }),
     });
   } catch (error) {
@@ -166,9 +167,10 @@ function profilePoint({ parameter, upwards, value, objective, converged, scansDo
  * as it was.
  *
  * @param {object} options
- * @param {object} options.core the inline host of sbmlsim-core
+ * @param {object} options.core the functions of sbmlsim-core: `createCompiler`, `createPool`,
+ *   `createRuntime` and `openPetab`
  * @param {{engine: BufferSource, mathlib: BufferSource, compiler: BufferSource}} options.wasm
- * @param {() => Worker} [options.createWorker] how a worker of the pool is made
+ * @param {() => Worker} options.createWorker how a worker of the pool is made
  */
 export function createSession({ core, wasm, createWorker }) {
   let opened = null;

@@ -33,8 +33,8 @@ function option(name) {
 }
 
 const DIST = path.resolve(option("--dist") ?? process.env.PETAB_DASHBOARD_OUT ?? path.join(APP, "dist"));
-/** The sub-path the app is served under, as the docs serve it. */
-const BASE = "/sbmlsim-core/petab_app/";
+/** The sub-path the app is served under, as GitHub Pages serves it. */
+const BASE = "/petab/";
 const TIMEOUT = 180_000;
 
 /** The plots whose SVG is drawn at another width than the one it is shown at, scaled by the page. */

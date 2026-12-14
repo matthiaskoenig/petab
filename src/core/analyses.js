@@ -61,8 +61,8 @@ function rational([numerator, denominator], t) {
 export function normalQuantile(p) {
   const q = p - 0.5;
   if (Math.abs(q) <= 0.425) return q * rational(CENTRAL, 0.180625 - q * q);
-  let r = Math.sqrt(-Math.log(q < 0 ? p : 1 - p));
-  const value = r <= 5 ? rational(INTERMEDIATE, r - 1.6) : rational(TAIL, (r -= 5));
+  const r = Math.sqrt(-Math.log(q < 0 ? p : 1 - p));
+  const value = r <= 5 ? rational(INTERMEDIATE, r - 1.6) : rational(TAIL, r - 5);
   return q < 0 ? -value : value;
 }
 

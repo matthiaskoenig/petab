@@ -2,11 +2,14 @@
 // the files of `examples/` with the reading of the engine (cells trimmed, short rows filled).
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { Worker } from "node:worker_threads";
+
+const require = createRequire(import.meta.url);
 
 export const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const ROOT = path.resolve(APP, "..", "..");
 export const EXAMPLES = path.join(APP, "examples");
 
 /** The kinds of the tables and the key of their files in the YAML. */
@@ -61,14 +64,18 @@ export function exampleFiles(id) {
   );
 }
 
-/** The runtime of the dashboard (`npm run assets`), or `null` when it is not written. */
+/** The runtime of sbmlsim-core: the WebAssembly modules of its npm package, or of
+ * `$SBMLSIM_CORE_RUNTIME` (`sbmlsim-core runtime -o DIR` of a build of sbmlsim-core). */
 export function runtimeDir() {
-  const dir = process.env.SBMLSIM_CORE_RUNTIME ? process.env.SBMLSIM_CORE_RUNTIME : path.join(APP, "public", "runtime");
-  const present = ["engine.wasm", "mathlib.wasm", "compiler.wasm", "plot.wasm"].every((name) => existsSync(path.join(dir, name)));
-  if (!present && process.env.PETAB_DASHBOARD_REQUIRE_RUNTIME) {
-    throw new Error(`${dir} has no runtime: run 'npm run assets'`);
-  }
-  return present ? dir : null;
+  const dir = process.env.SBMLSIM_CORE_RUNTIME || path.join(path.dirname(require.resolve("sbmlsim-core/package.json")), "runtime");
+  const missing = ["engine.wasm", "mathlib.wasm", "compiler.wasm", "plot.wasm"].filter((name) => !existsSync(path.join(dir, name)));
+  if (missing.length > 0) throw new Error(`${dir} has no ${missing.join(", ")}: run 'npm ci'`);
+  return dir;
+}
+
+/** A worker of the pool of sbmlsim-core, the worker of its npm package in a thread of Node. */
+export function createWorker() {
+  return new Worker(require.resolve("sbmlsim-core/worker"));
 }
 
 export const BOEHM = "Boehm_JProteomeRes2014";

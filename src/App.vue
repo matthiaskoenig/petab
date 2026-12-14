@@ -14,11 +14,12 @@ import ResultsView from "./components/ResultsView.vue";
 import SensitivityView from "./components/SensitivityView.vue";
 import { Engine } from "./engine.js";
 import { createStore, linkedProblem, problemLink, VIEWS } from "./store.js";
-// the lockup and the mark of sbmlsim-core, light and dark (docs/images/brand/)
-import logoDark from "../../../docs/images/brand/logo-dark.svg";
-import logo from "../../../docs/images/brand/logo.svg";
-import markDark from "../../../docs/images/brand/mark-dark.svg";
-import mark from "../../../docs/images/brand/mark.svg";
+// the lockup and the mark of sbmlsim-core, light and dark (src/assets/brand/, copies of
+// docs/images/brand/ of sbmlsim-core)
+import logoDark from "./assets/brand/logo-dark.svg";
+import logo from "./assets/brand/logo.svg";
+import markDark from "./assets/brand/mark-dark.svg";
+import mark from "./assets/brand/mark.svg";
 
 const store = createStore({ engine: new Engine(), cores: navigator.hardwareConcurrency || 4, base: import.meta.env.BASE_URL });
 provide("store", store);
