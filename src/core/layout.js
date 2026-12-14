@@ -20,6 +20,9 @@ const LEAST_SHARE = 0.7;
 /** The space between the panels of a grid as a share of a panel, `figure/1` without one. */
 const DEFAULT_SPACE = 0.3;
 
+/** A panel this many times as large as the builder's keeps the gaps of the builder in pixels. */
+const LARGER = 1.1;
+
 /** In the full window a panel is at most this many times as tall as the builder draws it. */
 const TALLEST = 1.25;
 
@@ -128,14 +131,6 @@ export function layoutSpec(spec, { width, height, expanded = false, titled = fal
   if (narrow && spec.legends) {
     out.legends = spec.legends.map((legend) => (legend.position === "right" ? { ...legend, position: "bottom" } : legend));
   }
-  // the space between the panels is a share of a panel: a grid drawn with larger panels than
-  // the builder's keeps the gaps of the builder in pixels, which would grow with its panels
-  const { rows = 1, columns = 1 } = out.grid ?? {};
-  const kept = (key, count, builder, drawn) => {
-    if (count > 1 && drawn > builder) out.grid = { ...out.grid, [key]: (spec.grid[key] ?? DEFAULT_SPACE) * (builder / drawn) };
-  };
-  kept("wspace", columns, spec.width / (spec.grid?.columns ?? 1), out.width / columns);
-  kept("hspace", rows, spec.height / (spec.grid?.rows ?? 1), out.height / rows);
   return out;
 }
 
@@ -169,7 +164,7 @@ export function sizeFigure(spec, box, plot, build = null) {
   const wider = drawn.width - first.width;
   // in the full window the legends below grow the figure beyond the height of the window
   const taller = box.expanded ? drawn.height - first.height : 0;
-  if (wider <= 0.5 && taller <= 0.5) return squared(first, box, plot);
+  if (wider <= 0.5 && taller <= 0.5) return squared(spaced(spec, first, plot), box, plot);
   // the legends stay where the box puts them, which a figure narrowed by them would move below
   const sized = layoutSpec(spec, {
     narrow: box.width < NARROW,
@@ -177,7 +172,40 @@ export function sizeFigure(spec, box, plot, build = null) {
     width: Math.max(160, box.width - Math.max(0, wider)),
     ...(box.expanded ? { height: Math.max(160, box.height - Math.max(0, taller)) } : {}),
   });
-  return squared(sized, box, plot);
+  return squared(spaced(spec, sized, plot), box, plot);
+}
+
+/**
+ * The spec of a grid whose gaps between the panels are the builder's in pixels: the space
+ * between two panels is a share of a panel (`wspace`, `hspace`), so a grid drawn with larger
+ * panels than the builder's would get gaps as much larger, 150 to 240 pixels in the full
+ * window; a grid of panels about as large or smaller keeps its shares, which its axes grow where
+ * they need it.
+ *
+ * @param {object} builder the spec of the builder
+ * @param {object} spec the spec laid out for its box
+ * @param {{geometry: (spec: object) => {plots: {rect: {width: number, height: number}}[]}}} plot the renderer
+ * @returns {object} the spec
+ */
+function spaced(builder, spec, plot) {
+  const { rows = 1, columns = 1 } = spec.grid ?? {};
+  if (rows === 1 && columns === 1) return spec;
+  const panel = plot.geometry(builder).plots[0]?.rect;
+  if (!panel) return spec;
+  const gap = {
+    wspace: (builder.grid.wspace ?? DEFAULT_SPACE) * panel.width,
+    hspace: (builder.grid.hspace ?? DEFAULT_SPACE) * panel.height,
+  };
+  let out = spec;
+  // the panels grow by the room the smaller gaps leave: a second step takes it up
+  for (let step = 0; step < 2; step += 1) {
+    const { rect } = plot.geometry(out).plots[0];
+    const grid = { ...out.grid };
+    if (columns > 1 && rect.width > LARGER * panel.width) grid.wspace = gap.wspace / rect.width;
+    if (rows > 1 && rect.height > LARGER * panel.height) grid.hspace = gap.hspace / rect.height;
+    out = { ...out, grid };
+  }
+  return out;
 }
 
 /**
