@@ -29,6 +29,16 @@ export const REPORT_PLOTS = [
   { key: "observables", builder: "observables", group: "parameters", title: "Observables" },
 ];
 
+/**
+ * The runs with the trace of their objective, the quantity of the waterfall, the runs, the
+ * counters and the live plot of the fit: the trace of a run is the cost of the optimizer, which
+ * is the objective plus its `offset` (the constant terms of the likelihood). The offset of the
+ * runs given is then 0, which `traces` of sbmlsim-fitplots takes for the trace of the objective.
+ */
+function objectiveTraces(runs) {
+  return runs.map((run) => (Number.isFinite(run.offset) ? { ...run, trace: run.trace.map((cost) => cost - run.offset), offset: 0 } : run));
+}
+
 /** The plots of the evaluation of the best point. */
 const EVALUATED = ["goodness", "bland-altman", "residuals", "cost", "observables"];
 
@@ -80,7 +90,7 @@ function groupedResiduals({ tables, simulated, sigma, noise }) {
  */
 export function reportInputs({ summary, result, evaluation, curves = null, noise = null }) {
   const { runs } = result;
-  const inputs = { waterfall: { input: { runs } }, traces: { input: { runs } } };
+  const inputs = { waterfall: { input: { runs } }, traces: { input: { runs: objectiveTraces(runs) } } };
   const anyFinite = runs.some(({ objective }) => Number.isFinite(objective));
   if (!anyFinite) {
     const note = { note: "Every start failed: there is no best fit." };

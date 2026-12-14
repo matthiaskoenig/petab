@@ -107,7 +107,9 @@ describe("reportInputs", () => {
   it("gives the runs, the parameters and the evaluation with the rows of the measurements", () => {
     const inputs = reportInputs({ summary, result, evaluation });
     expect(inputs.waterfall).toEqual({ input: { runs: result.runs } });
-    expect(inputs.traces).toEqual({ input: { runs: result.runs } });
+    // the traces of the objective, as every other number of the page, of the offset 0
+    expect(inputs.traces.input.runs.map(({ trace }) => trace)).toEqual(result.runs.map(({ objective, trace }) => (trace.length ? [objective + 9, objective + 1, objective] : [])));
+    expect(inputs.traces.input.runs.every(({ offset }) => offset === 0)).toBe(true);
     expect(inputs.parameters.input).toEqual({
       parameters: ["c", "delta"],
       lower: [0.01, 0.001],
@@ -294,8 +296,14 @@ describe("reportFigures through plot.wasm", () => {
     const figures = rendered(reportFigures({ summary, result: far, evaluation, fitPlots }));
     const { y } = figures.traces.spec.plots[0];
     expect(y.scale).toBe("log");
-    // the costs, the objectives with the offset 3, from 15 to 1e14 + 3
+    // the objectives, from 12 to 1e14
     expect(y.max_decades).toBe(14);
+  });
+
+  it("draws the traces of the objective, which the runs and the waterfall show", () => {
+    const figures = rendered(reportFigures({ summary, result, evaluation, fitPlots }));
+    const traces = figures.traces.spec.plots[0].elements.filter(({ id }) => id.startsWith("end_"));
+    expect(traces.map(({ y }) => y[0])).toEqual(result.runs.filter(({ trace }) => trace.length).map(({ objective }) => objective));
   });
 
   it("builds the plots of a single start", () => {
