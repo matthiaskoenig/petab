@@ -100,6 +100,10 @@ const counters = computed(() => {
   };
 });
 
+/** The words of a status of the optimizer (`PopulationConverged`), between which a narrow
+ * screen breaks it. */
+const words = (status) => status.split(/(?=[A-Z][a-z])/);
+
 /** The objectives of the starts, and the best of the counters with them, in one format. */
 const objectiveText = computed(() => {
   void state.fit?.version;
@@ -260,9 +264,9 @@ const startRows = computed(() => {
                 <td>{{ row.start + 1 }}<span v-if="row.start === 0" class="faint"> nominal</span></td>
                 <td class="num">{{ row.iteration }}</td>
                 <td class="num">{{ objectiveText(row.objective) }}</td>
-                <td>
+                <td class="state">
                   <span v-if="row.status" class="badge" :class="CONVERGED.has(row.status) ? 'ok' : row.status === 'Failed' ? 'danger' : 'warn'"
-                    :title="row.error ?? undefined">{{ row.status }}</span>
+                    :title="row.error ?? undefined"><span><template v-for="(word, w) in words(row.status)" :key="w"><wbr v-if="w > 0" />{{ word }}</template></span></span>
                   <span v-else-if="row.done" class="badge ok">done</span>
                   <span v-else-if="fitting" class="badge accent">running</span>
                   <span v-else class="badge">stopped</span>
@@ -408,6 +412,20 @@ const startRows = computed(() => {
   padding: 0.3rem 0.75rem;
   white-space: nowrap;
   border-bottom: 1px solid var(--border);
+}
+
+/* on a phone the table fits its card: a status of the optimizer breaks between its words
+   (`Population|Converged`), and the cells are narrower */
+@media (max-width: 760px) {
+  .starts th,
+  .starts td {
+    padding-inline: 0.5rem;
+  }
+
+  .starts td.state,
+  .starts td.state .badge {
+    white-space: normal;
+  }
 }
 
 .starts tr:last-child td {
