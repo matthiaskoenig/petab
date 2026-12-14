@@ -3,8 +3,8 @@ name: ci
 on:
   push:
     branches: [main]
+  # every pull request, a stacked one on another branch as well
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
