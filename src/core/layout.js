@@ -28,10 +28,34 @@ const BREATH = 28;
 /** In the full window a panel is at most this many times as tall as the builder draws it. */
 const TALLEST = 1.25;
 
+/** The least side of a cell of a matrix of discs, in pixels: a narrower box scrolls it sideways. */
+const MATRIX_CELL = 16;
+
+/** A cell of a matrix narrower than this shows its disc alone, the rule of sbmlsim-fitplots,
+ * which gives a value with two decimals in a cell of at least 28 pixels (docs/fitplots.md). */
+const MATRIX_TEXT_CELL = 28;
+
 /** Whether the plots of a spec are a grid of single panels in their order, which can flow. */
 function flows(spec) {
   const plots = spec.plots ?? [];
-  return plots.length >= 2 && plots.every((p) => (p.row_span ?? 1) === 1 && (p.column_span ?? 1) === 1);
+  return !isMatrix(spec) && plots.length >= 2 && plots.every((p) => (p.row_span ?? 1) === 1 && (p.column_span ?? 1) === 1);
+}
+
+/** The heatmaps of discs of a figure (`cells: "circle"`): the correlations and the matrices of
+ * the sensitivity indices, each with the index of its plot. */
+function matrices(spec) {
+  return (spec.plots ?? []).flatMap((plot, k) =>
+    (plot.elements ?? []).filter((element) => element.kind === "heatmap" && element.cells === "circle").map((element) => ({ k, element })),
+  );
+}
+
+/**
+ * Whether a figure is a matrix of discs, which is drawn at the width of its box with its text at
+ * its size and its grid as the builder lays it out: its cells take the room the labels leave
+ * them, at least `MATRIX_CELL` pixels, so a matrix wider than its box scrolls in it.
+ */
+export function isMatrix(spec) {
+  return matrices(spec).length > 0;
 }
 
 /**
@@ -101,7 +125,7 @@ function windowColumns(spec, width, height) {
  * @returns {object} the spec
  */
 export function layoutSpec(spec, { width, height, expanded = false, titled = false, narrow = width < NARROW }) {
-  const least = expanded || flows(spec) ? 0 : LEAST_SHARE * spec.width;
+  const least = expanded || flows(spec) || isMatrix(spec) ? 0 : LEAST_SHARE * spec.width;
   const out = { ...spec, width: Math.round(Math.max(width, least)) };
   if (!titled) delete out.title;
   if (expanded) out.height = Math.round(Math.min(height, (width / (spec.width / spec.height)) * TALLEST));
@@ -161,6 +185,8 @@ export function sizeFigure(spec, box, plot, build = null) {
     // a figure narrowed for legends outside it is built again for the width it is drawn at
     return sized.width === width ? sized : at(sized.width);
   }
+  // a matrix no wider than the builder draws it, so its cells keep their shape on a wide page
+  if (isMatrix(spec)) return celled(arranged(spec, layoutSpec(spec, { ...box, width: Math.min(box.width, spec.width) }), box, plot), spec, box, plot);
   const first = layoutSpec(spec, box);
   const drawn = plot.geometry(first);
   const wider = drawn.width - first.width;
@@ -175,6 +201,54 @@ export function sizeFigure(spec, box, plot, build = null) {
     ...(box.expanded ? { height: Math.max(160, box.height - Math.max(0, taller)) } : {}),
   });
   return arranged(spec, sized, box, plot);
+}
+
+/**
+ * The spec of a matrix of discs whose cells are at least `MATRIX_CELL` pixels, wider than its box
+ * where it has to be, and whose cells give their values only while they are `MATRIX_TEXT_CELL`
+ * pixels: a cell is a column of its heatmap in its panel.
+ *
+ * @param {object} spec the spec laid out for its box
+ * @param {object} builder the spec of the builder
+ * @param {object} box the box of `layoutSpec`
+ * @param {{geometry: (spec: object) => {plots: {rect: {width: number}}[]}}} plot the renderer
+ * @returns {object} the spec
+ */
+function celled(spec, builder, box, plot) {
+  // the narrowest and the highest cell of the matrices, and the width of their panels
+  const cells = (out) => {
+    const { plots } = plot.geometry(out);
+    const found = matrices(out).map(({ k, element }) => ({
+      panel: plots[k].rect.width,
+      width: plots[k].rect.width / Math.max(1, element.columns.length),
+      height: plots[k].rect.height / Math.max(1, element.rows.length),
+      rows: element.rows.length,
+    }));
+    const narrowest = found.reduce((a, b) => (b.width < a.width ? b : a));
+    return { ...narrowest, panels: found.reduce((sum, { panel }) => sum + panel, 0) };
+  };
+  let out = spec;
+  // the labels keep their size while the cells grow: a second step takes up what is left
+  for (let step = 0; step < 3; step += 1) {
+    const { width, panels } = cells(out);
+    if (width >= MATRIX_CELL - 0.5) break;
+    // as high as the builder draws it, which `squared` lowers to square cells again
+    out = arranged(builder, { ...out, width: Math.round(out.width + panels * (MATRIX_CELL / width - 1)), height: builder.height }, box, plot);
+  }
+  // cells higher than wide (the narrow columns of the sensitivity indices) are lowered to squares
+  for (let step = 0; step < 2; step += 1) {
+    const { width, height, rows } = cells(out);
+    if (height - width < 0.5) break;
+    out = { ...out, height: Math.round(out.height - (height - width) * rows) };
+  }
+  const { width, height } = cells(out);
+  if (Math.min(width, height) >= MATRIX_TEXT_CELL) return out;
+  const discs = (element) => {
+    if (element.kind !== "heatmap" || element.cells !== "circle") return element;
+    const { text: _text, ...rest } = element;
+    return rest;
+  };
+  return { ...out, plots: out.plots.map((p) => ({ ...p, elements: p.elements.map(discs) })) };
 }
 
 /**

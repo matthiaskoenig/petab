@@ -95,7 +95,10 @@ watch(
     try {
       const fitPlots = await loadFitPlots();
       if (sensitivity.value?.value !== value) return;
-      figure.value = analysisFigure({ key: "sensitivity", title, builder: "sensitivity", input: value, fitPlots });
+      // the indices of Sobol as matrices of discs, a row per parameter and a column per output;
+      // the effects of Morris as bars, which the tables below give in numbers
+      const builder = value.method === "morris" ? "sensitivity" : "sensitivityMatrix";
+      figure.value = analysisFigure({ key: "sensitivity", title, builder, input: value, fitPlots });
     } catch (error) {
       figure.value = { key: "sensitivity", title, spec: null, note: null, error: error.message };
     }

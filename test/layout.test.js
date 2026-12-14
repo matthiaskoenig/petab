@@ -6,8 +6,8 @@ import path from "node:path";
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { loadPlot } from "sbmlsim-core/plot";
-import { DARK, cardSpans, layoutSpec, sizeFigure, spansRow, themed } from "../src/core/layout.js";
+import { createFitPlots, loadPlot } from "sbmlsim-core/plot";
+import { DARK, cardSpans, isMatrix, layoutSpec, sizeFigure, spansRow, themed } from "../src/core/layout.js";
 import { runtimeDir } from "./helpers.js";
 
 /** A grid of `n` panels as sbmlsim-fitplots lays them out: three columns of 330 by 330 pixels,
@@ -330,6 +330,37 @@ describe("sizeFigure through plot.wasm", () => {
       expect(sized.width).toBe(width);
       expect(plot.geometry(sized).width).toBeCloseTo(width, 1);
     }
+  });
+
+  it("draws a matrix of discs at the width of its box, its cells at least 16 pixels and their values only in cells of 28", () => {
+    const fitPlots = createFitPlots({ plot });
+    const matrix = (n) => {
+      const parameters = Array.from({ length: n }, (_, k) => `log10_parameter_${k}`);
+      const correlation = parameters.map((_, i) => parameters.map((_, j) => (i === j ? 1 : 0.3)));
+      return fitPlots.correlation({ parameters, correlation });
+    };
+    const cell = (spec) => plot.geometry(spec).plots[0].rect.width / spec.plots[0].elements[0].columns.length;
+    const text = (spec) => "text" in spec.plots[0].elements[0];
+    const small = matrix(9);
+    expect(isMatrix(small)).toBe(true);
+    expect(isMatrix(panels(2))).toBe(false);
+    // a wide page: the builder's size, its cells with their values
+    const wide = sizeFigure(small, { width: 1300 }, plot);
+    expect(wide.width).toBeLessThanOrEqual(Math.round(small.width));
+    expect(cell(wide)).toBeGreaterThanOrEqual(28);
+    expect(text(wide)).toBe(true);
+    // a phone: the width of the box, never scaled, discs alone in small cells
+    const phone = sizeFigure(small, { width: 340 }, plot);
+    expect(phone.width).toBe(340);
+    expect(cell(phone)).toBeGreaterThanOrEqual(15.5);
+    expect(text(phone)).toBe(false);
+    // many parameters: cells of 16 pixels, wider than the box, which scrolls it
+    const large = sizeFigure(matrix(44), { width: 340 }, plot);
+    expect(large.width).toBeGreaterThan(340);
+    expect(cell(large)).toBeCloseTo(16, 0);
+    // square cells: the matrix is as high as its cells need
+    const { rect } = plot.geometry(large).plots[0];
+    expect(rect.height / 44).toBeCloseTo(rect.width / 44, 0);
   });
 
   it("gives a spec whose figure with its legend fills the full window and no more", () => {
