@@ -10,8 +10,9 @@ import { loadPlot } from "sbmlsim-core/plot";
 import { DARK, cardSpans, layoutSpec, sizeFigure, spansRow, themed } from "../src/core/layout.js";
 import { runtimeDir } from "./helpers.js";
 
-/** A grid of `n` panels as sbmlsim-fitplots lays them out: three columns of 330 by 330 pixels. */
-function panels(n, { legend = true } = {}) {
+/** A grid of `n` panels as sbmlsim-fitplots lays them out: three columns of 330 by 330 pixels,
+ * of limits of their own, or of the same limits where `shared`. */
+function panels(n, { legend = true, shared = false } = {}) {
   const columns = Math.min(3, n);
   const rows = Math.ceil(n / columns);
   return {
@@ -28,8 +29,8 @@ function panels(n, { legend = true } = {}) {
       row_span: 1,
       column_span: 1,
       title: `observable ${k}`,
-      x: { label: "Measurement y", scale: "linear", label_visible: k + columns >= n },
-      y: { label: "Prediction f(x)", scale: "linear", label_visible: k % columns === 0 },
+      x: { label: "Measurement y", scale: "linear", label_visible: k + columns >= n, ...(shared ? { min: 0, max: 3 } : {}) },
+      y: { label: "Prediction f(x)", scale: "linear", label_visible: k % columns === 0, ...(shared ? { min: 0, max: 3 } : {}) },
       elements: [{ id: `points_${k}`, kind: "curve", x: [1, 2], y: [1, 2], label: "a", legend: "a" }],
     })),
   };
@@ -63,22 +64,34 @@ describe("layoutSpec", () => {
     expect(layoutSpec(single, { width: 300 }).width).toBe(300);
   });
 
-  it("flows the panels of a grid into the columns which fit, the labels on the outer panels", () => {
-    const wide = layoutSpec(panels(4), { width: 1300 });
+  it("flows the panels of a grid into the columns which fit, the labels of shared axes on the outer panels", () => {
+    const wide = layoutSpec(panels(4, { shared: true }), { width: 1300 });
     expect(wide.grid).toMatchObject({ rows: 1, columns: 4 });
     expect(wide.height).toBe(345);
     expect(labels(wide)).toEqual([[true, true], [true, false], [true, false], [true, false]]);
 
-    const two = layoutSpec(panels(4), { width: 700 });
+    const two = layoutSpec(panels(4, { shared: true }), { width: 700 });
     expect(two.grid).toMatchObject({ rows: 2, columns: 2 });
     expect(place(two)).toEqual([[0, 0], [0, 1], [1, 0], [1, 1]]);
     expect(two.height).toBe(690);
     expect(labels(two)).toEqual([[false, true], [false, false], [true, true], [true, false]]);
 
-    const three = layoutSpec(panels(3), { width: 400 });
+    const three = layoutSpec(panels(3, { shared: true }), { width: 400 });
     expect(three.grid).toMatchObject({ rows: 3, columns: 1 });
     expect(three.height).toBe(1080);
     expect(labels(three)).toEqual([[false, true], [false, true], [true, true]]);
+  });
+
+  it("labels the axes of every panel whose limits are its own, wherever they flow", () => {
+    // the goodness of fit: every observable has its limits and its scale
+    for (const width of [1300, 700, 400]) {
+      const flowed = layoutSpec(panels(4), { width });
+      expect(labels(flowed).flat().every(Boolean), String(width)).toBe(true);
+    }
+    // one log panel among linear ones of the same limits: its scale is its own
+    const mixed = panels(3, { shared: true });
+    mixed.plots[1].y.scale = "log";
+    expect(labels(layoutSpec(mixed, { width: 1300 }))).toEqual([[true, true], [true, true], [true, false]]);
   });
 
   it("shows the ticks of an axis the panels share on the outer panels where they flow", () => {
@@ -116,6 +129,20 @@ describe("layoutSpec", () => {
     expect(spec.grid).toMatchObject({ rows: 1, columns: 3 });
     expect(spec.height).toBe(Math.round((600 / (330 / 360)) * 1.25));
     expect(layoutSpec(single, { width: 400, height: 1000, expanded: true }).height).toBe(500);
+  });
+
+  it("keeps the gaps between the panels of the builder in pixels where the panels are drawn larger", () => {
+    const spec = panels(4);
+    const card = layoutSpec(spec, { width: 700 });
+    // panels of 350 by 345 for the builder's 330 by 345: the gaps of 0.3 of 330 pixels
+    expect(card.grid.wspace).toBeCloseTo((0.3 * 330) / 350, 10);
+    expect(card.grid.hspace).toBeCloseTo(0.3, 10);
+    const window = layoutSpec(spec, { width: 1800, height: 1000, expanded: true });
+    const { rows, columns } = window.grid;
+    expect(window.grid.wspace * (window.width / columns)).toBeCloseTo(0.3 * 330, 6);
+    expect(window.grid.hspace * (window.height / rows)).toBeCloseTo(0.3 * 345, 6);
+    // a panel no larger than the builder's keeps its share
+    expect(layoutSpec(panels(3), { width: 990 }).grid).toMatchObject({ wspace: 0.3, hspace: 0.3 });
   });
 
   it("keeps the layout of plots which span columns", () => {
@@ -258,6 +285,20 @@ describe("sizeFigure through plot.wasm", () => {
       const { rect } = plot.geometry(sized).plots[0];
       expect(Math.abs(rect.width - rect.height), JSON.stringify(box)).toBeLessThan(1);
       expect(sized.height).toBeLessThanOrEqual(box.expanded ? box.height : spec.height);
+      expect(sized.width).toBeLessThanOrEqual(box.width);
+    }
+  });
+
+  it("gives the panels of a grid of equal axes square panels in a card and in the full window", () => {
+    // the goodness of fit: the identity from corner to corner of every panel
+    const spec = panels(4);
+    spec.plots.forEach((p) => (p.aspect = "equal"));
+    for (const box of [{ width: 1300 }, { width: 700 }, { width: 380 }, { width: 1800, height: 900, expanded: true }, { width: 900, height: 1000, expanded: true }]) {
+      const sized = sizeFigure(spec, box, plot);
+      for (const { rect } of plot.geometry(sized).plots) {
+        expect(Math.abs(rect.width - rect.height), JSON.stringify(box)).toBeLessThan(1.5);
+      }
+      if (box.expanded) expect(plot.geometry(sized).height).toBeLessThanOrEqual(box.height + 0.5);
       expect(sized.width).toBeLessThanOrEqual(box.width);
     }
   });

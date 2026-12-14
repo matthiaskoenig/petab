@@ -1,8 +1,8 @@
 // The layout of a plot of the report in its card or in the full window. The builders of
 // sbmlsim-fitplots lay a figure out for a page of a report; here it is drawn at the width of its
 // box, so its text keeps its size: the panels of a grid of panels flow into the columns which
-// fit, with the axis labels on the outer panels as the builders put them, and a legend at the
-// right of a narrow figure moves below it.
+// fit, the label of an axis said once on the outer panels only where the panels share the axis,
+// as the builders do, and a legend at the right of a narrow figure moves below it.
 
 /** The least width of a panel of a grid in a card, in pixels. */
 const PANEL_WIDTH = 300;
@@ -16,6 +16,9 @@ const WIDE = 900;
 /** A figure of its own (no grid of panels) is laid out at no less than this share of the width
  * of its builder, so its labels have their room: a narrower box scales it down. */
 const LEAST_SHARE = 0.7;
+
+/** The space between the panels of a grid as a share of a panel, `figure/1` without one. */
+const DEFAULT_SPACE = 0.3;
 
 /** In the full window a panel is at most this many times as tall as the builder draws it. */
 const TALLEST = 1.25;
@@ -39,6 +42,19 @@ function sharedTicks(spec) {
     return others.length > 0 && others.every((plot) => !shows(plot[axis])) && spec.plots.filter(outer).every((plot) => shows(plot[axis]));
   };
   return { x: inner((plot) => plot.row === last, "x"), y: inner((plot) => plot.column === 0, "y") };
+}
+
+/** Whether two axes are one: the same label and scale, and the same limits, given (`shared` of
+ * sbmlsim-fitplots). Axes without limits take the ones of their data, which differ by panel. */
+function sameAxis(a, b) {
+  return (
+    a?.label === b?.label &&
+    (a?.scale ?? "linear") === (b?.scale ?? "linear") &&
+    a?.min != null &&
+    a.min === b?.min &&
+    a?.max != null &&
+    a.max === b?.max
+  );
 }
 
 /** Whether a figure takes a card of the whole row: a grid of panels, or a wide figure. */
@@ -95,18 +111,31 @@ export function layoutSpec(spec, { width, height, expanded = false, titled = fal
     const shared = sharedTicks(spec);
     out.plots = spec.plots.map((plot, k) => {
       const [first, last] = [k % columns === 0, k + columns >= n];
+      // the panel which labels the row and the one which labels the column
+      const rowFirst = spec.plots[k - (k % columns)];
+      const columnLast = spec.plots[k + Math.floor((n - 1 - k) / columns) * columns];
+      const xLabel = last || !(shared.x || sameAxis(plot.x, columnLast.x));
+      const yLabel = first || !(shared.y || sameAxis(plot.y, rowFirst.y));
       return {
         ...plot,
         row: Math.floor(k / columns),
         column: k % columns,
-        x: { ...plot.x, label_visible: last, ...(shared.x ? { ticks_visible: last } : {}) },
-        y: { ...plot.y, label_visible: first, ...(shared.y ? { ticks_visible: first } : {}) },
+        x: { ...plot.x, label_visible: xLabel, ...(shared.x ? { ticks_visible: last } : {}) },
+        y: { ...plot.y, label_visible: yLabel, ...(shared.y ? { ticks_visible: first } : {}) },
       };
     });
   }
   if (narrow && spec.legends) {
     out.legends = spec.legends.map((legend) => (legend.position === "right" ? { ...legend, position: "bottom" } : legend));
   }
+  // the space between the panels is a share of a panel: a grid drawn with larger panels than
+  // the builder's keeps the gaps of the builder in pixels, which would grow with its panels
+  const { rows = 1, columns = 1 } = out.grid ?? {};
+  const kept = (key, count, builder, drawn) => {
+    if (count > 1 && drawn > builder) out.grid = { ...out.grid, [key]: (spec.grid[key] ?? DEFAULT_SPACE) * (builder / drawn) };
+  };
+  kept("wspace", columns, spec.width / (spec.grid?.columns ?? 1), out.width / columns);
+  kept("hspace", rows, spec.height / (spec.grid?.rows ?? 1), out.height / rows);
   return out;
 }
 
@@ -152,11 +181,13 @@ export function sizeFigure(spec, box, plot, build = null) {
 }
 
 /**
- * The spec of a single plot of equal axes (the correlations) with a square panel, which its
- * square matrix fills: a panel of another shape widens the limits of one axis, whose line then
- * runs past the matrix. The figure is lower where its panel is higher than wide, and narrower
- * where it is wider than high: in a card no higher than the builder draws it, so a few
- * parameters keep their cells of the builder, in the full window no higher than the window.
+ * The spec of plots of equal axes with square panels: a single plot (the correlations), which
+ * its square matrix fills, or a grid of panels (the goodness of fit), whose limits of x and y
+ * are then the same, the identity from corner to corner; a panel of another shape widens the
+ * limits of one axis. The figure is lower where its panels are higher than wide, and narrower
+ * where they are wider than high: a single plot in a card no higher than the builder draws it,
+ * so a few parameters keep their cells of the builder, a grid in a card as high as its square
+ * panels need, and in the full window no higher than the window.
  *
  * @param {object} spec the spec laid out for its box
  * @param {object} box the box of `layoutSpec`
@@ -164,16 +195,19 @@ export function sizeFigure(spec, box, plot, build = null) {
  * @returns {object} the spec
  */
 function squared(spec, box, plot) {
-  if (flows(spec) || spec.plots?.length !== 1 || spec.plots[0].aspect !== "equal") return spec;
-  const highest = box.expanded ? box.height : spec.height;
+  const equal = spec.plots?.length > 0 && spec.plots.every((p) => p.aspect === "equal");
+  const grid = flows(spec);
+  if (!equal || (!grid && spec.plots.length !== 1)) return spec;
+  const highest = box.expanded ? box.height : grid ? Infinity : spec.height;
+  const { rows, columns } = grid ? spec.grid : { rows: 1, columns: 1 };
   let out = spec;
   // the margins of the labels hardly depend on the size: a second step takes up what is left
   for (let step = 0; step < 3; step += 1) {
     const { rect } = plot.geometry(out).plots[0];
     const excess = rect.width - rect.height;
     if (Math.abs(excess) < 0.5) break;
-    if (out.height + excess > highest) out = { ...out, width: Math.round(out.width - excess) };
-    else out = { ...out, height: Math.round(out.height + excess) };
+    if (out.height + excess * rows > highest) out = { ...out, width: Math.round(out.width - excess * columns) };
+    else out = { ...out, height: Math.round(out.height + excess * rows) };
   }
   return out;
 }
