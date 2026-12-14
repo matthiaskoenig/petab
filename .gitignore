@@ -1,6 +1,15 @@
-# the dependencies, the build, the runtime of the engine and the conversions of the benchmark
-# collection (scripts/assets.mjs), never committed
+# the dependencies, the build and the conversions of the benchmark collection
+# (scripts/benchmark.mjs), never committed
 node_modules/
 dist/
-public/runtime/
 public/benchmark/
+
+# the caches of the tooling of the python script
+__pycache__/
+.ruff_cache/
+.venv/
+uv.lock
+
+# the design documents and plans of coding agents
+.superpowers/
+docs/superpowers/

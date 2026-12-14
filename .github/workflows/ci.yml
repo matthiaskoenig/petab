@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # a newer push to a pull request cancels its running checks; a run of main is never cancelled
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          save-cache: false
+      # the python script of the benchmark collection
+      - run: uvx ruff check scripts
+      - run: uvx ruff format --check scripts
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # the tests run the engine, the compiler and plot.wasm of the npm package of sbmlsim-core
+      - run: npm test
+      - run: npm run build
+      # the built app in headless Chrome: a fit of Boehm, the plots of its report, an expanded
+      # plot, the downloads, the dark theme, a narrow screen, the analyses and the error model of
+      # midazolam
+      - run: npm run check:browser

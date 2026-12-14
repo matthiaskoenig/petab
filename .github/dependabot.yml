@@ -1,0 +1,19 @@
+# sbmlsim-core, whose engine, compiler and renderer the dashboard runs, is kept at its latest
+# release: checked daily, in a pull request of its own; the other dependencies of npm in one
+# pull request, and the actions
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    groups:
+      sbmlsim-core:
+        patterns: ["sbmlsim-core"]
+      dependencies:
+        patterns: ["*"]
+        exclude-patterns: ["sbmlsim-core"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -1,0 +1,75 @@
+name: pages
+
+on:
+  push:
+    # feature branches are built through their pull request
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # a newer run supersedes the running one; a cancelled deployment leaves the published site as
+  # it was, the newer run deploys
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+      # the problems of the PEtab benchmark collection which the collection has in PEtab v1 only,
+      # converted to PEtab v2 by sbmlsim, which the dashboard serves
+      - name: Cache the PEtab benchmark collection
+        id: petab-benchmark
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/sbmlsim/petab-benchmark
+          key: petab-benchmark-${{ hashFiles('scripts/petab_benchmark.py') }}
+      - name: Download the PEtab benchmark collection
+        if: steps.petab-benchmark.outputs.cache-hit != 'true'
+        run: uv run scripts/petab_benchmark.py download
+      - name: Build the dashboard
+        env:
+          # the build fails without the conversions of the benchmark collection
+          PETAB_DASHBOARD_REQUIRE_BENCHMARK: "1"
+        run: |
+          npm ci --no-audit --no-fund
+          npm run benchmark
+          npm run build
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    # only the default branch publishes to https://matthiaskoenig.github.io/petab/
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write     # deploy to GitHub Pages
+      id-token: write  # verify the deployment originates from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
