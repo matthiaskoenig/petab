@@ -266,15 +266,20 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   min-width: 4rem;
 }
 
+/* the chips which do not fit beside the title wrap into a second row, which is hidden, so no
+   chip is cut through */
 .chips {
   display: flex;
   gap: 0.4rem;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  /* one chip high: its font size, line height and padding */
+  height: calc(0.78rem * 1.5 + 0.1rem);
   overflow: hidden;
 }
 
 .chip {
   padding: 0.05rem 0.5rem;
+  line-height: 1.5;
   border-radius: var(--radius-small);
   background: var(--surface-strong);
   color: var(--muted);
@@ -437,7 +442,7 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   }
 
   .chips {
-    flex-wrap: wrap;
+    height: auto;
   }
 
   .tabs-inner {

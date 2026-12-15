@@ -257,6 +257,11 @@ function celled(spec, builder, box, plot) {
     if (Math.abs(height - width) < 0.5) break;
     out = { ...out, height: Math.round(out.height + (width - height) * rows) };
   }
+  // the labels of a box too narrow for them and the least cells make the renderer draw the
+  // matrix wider than its spec: the spec takes that width, so the matrix scrolls in its box at
+  // the size of its text instead of being scaled down to it
+  const drawn = plot.geometry(out).width;
+  if (drawn > out.width + 0.5) out = { ...out, width: Math.ceil(drawn) };
   const { width, height } = cells(out);
   if (Math.min(width, height) >= MATRIX_TEXT_CELL) return out;
   const discs = (element) => {
