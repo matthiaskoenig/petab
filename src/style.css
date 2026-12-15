@@ -696,6 +696,25 @@ legend {
   stroke: var(--border);
 }
 
+/* the number of a cell beside its disc (`sbmlsim-cell-text-beside`, sbmlsim-core 0.92.0) lies
+   on the card rather than the disc: in the ink of the page, its halo (a stroke under it, which
+   sbmlsim-core draws over a dark disc) in the colour of the card */
+.figure .sbmlsim-cell-text-beside {
+  fill: var(--text);
+}
+
+.figure .sbmlsim-cell-text-beside[stroke] {
+  stroke: var(--raised);
+}
+
+/* on a dark page the light number reads on a light disc only with a halo of the card too */
+:root[data-theme="dark"] .figure .sbmlsim-cell-text-beside {
+  stroke: var(--raised);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
 .figure .sbmlsim-legend-frame {
   fill: var(--raised);
   stroke: var(--border);
