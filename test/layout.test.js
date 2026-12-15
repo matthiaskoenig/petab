@@ -381,6 +381,20 @@ describe("sizeFigure through plot.wasm", () => {
       expect(w).toBeCloseTo(56, 0);
       expect(h).toBeCloseTo(56, 0);
     }
+    // a box too narrow for long labels of the rows and the least cells (the Sobol indices of
+    // the objective of Boehm_JProteomeRes2014 in a card of 289 pixels): as wide as the renderer
+    // draws it, so it scrolls in the box at the size of its text and is not scaled down to it
+    const named = fitPlots.sensitivityMatrix({
+      method: "sobol",
+      parameters: parameters.map((name) => name.replace("parameter", "a_long_name_of_a_parameter")),
+      outputs: [{ name: "objective", S1: parameters.map(() => 0.1), ST: parameters.map(() => 0.2) }],
+    });
+    for (const width of [200, 263]) {
+      const narrow = sizeFigure(named, { width }, plot);
+      expect(narrow.width).toBeGreaterThan(width);
+      expect(plot.geometry(narrow).width).toBeLessThanOrEqual(narrow.width + 0.5);
+      expect("text" in narrow.plots[0].elements[0]).toBe(false);
+    }
     // four outputs in half a row: the cells the box holds, square, with their values
     const half = sizeFigure(indices(4), { width: 540 }, plot);
     const [w, h] = cell(half);

@@ -1,6 +1,7 @@
 <script setup>
-// Plots in a grid of cards (`ReportPlot`), two per row and one on a narrow screen, each of which
-// expands to the full window and downloads, through the plots of the view (`providePlots`).
+// Plots in a grid of cards (`ReportPlot`), two per row and one on a narrow screen or in a column
+// too narrow for two cards (beside the settings of a view), each of which expands to the full
+// window and downloads, through the plots of the view (`providePlots`).
 import { usePlots } from "../plots.js";
 import ReportPlot from "./ReportPlot.vue";
 
@@ -14,9 +15,11 @@ const plots = usePlots();
 </script>
 
 <template>
-  <div class="report">
-    <ReportPlot v-for="{ figure, wide } in figures" :key="figure.key" :figure="figure" :wide="wide"
-      @expand="plots.expand(figure)" @download="(format) => plots.download(figure, format)" />
+  <div class="report-frame">
+    <div class="report">
+      <ReportPlot v-for="{ figure, wide } in figures" :key="figure.key" :figure="figure" :wide="wide"
+        @expand="plots.expand(figure)" @download="(format) => plots.download(figure, format)" />
+    </div>
   </div>
 </template>
 
@@ -29,6 +32,19 @@ const plots = usePlots();
 }
 
 @media (max-width: 960px) {
+  .report {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* one card a row in a column narrower than 56rem, 784 pixels, whose cards of half of it would
+   draw their plots smaller than a phone: a matrix of discs in cells below the 28 pixels which
+   hold their values, a profile at a width of 260 pixels */
+.report-frame {
+  container: report / inline-size;
+}
+
+@container report (width < 56rem) {
   .report {
     grid-template-columns: minmax(0, 1fr);
   }
