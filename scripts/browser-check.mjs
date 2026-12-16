@@ -433,9 +433,9 @@ async function main() {
     await until(fitsNarrow, "the elementary effects at the width of a narrow screen in the dark theme");
     step("the elementary effects of Morris draw as a plot above their table");
 
+    if (await evaluate(`document.querySelector("header.top").textContent.includes("Open another")`)) throw new Error("the redundant Open another action is still shown");
     await click(`document.querySelector("header.top a.brand")`);
     await until(`location.search === "" && document.querySelector("[data-example=midazolam_error_model]") && !document.querySelector("[role=tablist]")`, "the logo to return to the landing page without the problem query");
-    if (await evaluate(`document.querySelector("header.top").textContent.includes("Open another")`)) throw new Error("the redundant Open another action is still shown");
     step("the PEtab logo returns to the landing page and clears the problem query");
     await click(`document.querySelector("[data-example=midazolam_error_model]")`);
     await until(`[...document.querySelectorAll(".table-tab")].find((t) => t.textContent.startsWith("Parameters"))`, "the tables of the error model");
