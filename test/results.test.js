@@ -106,6 +106,24 @@ describe("the fit report of the results view", () => {
     document.body.innerHTML = "";
   });
 
+  it("shows prediction statistics, fitted noise diagnostics, and plot settings", async () => {
+    const element = await mount(resultOf([run(0, 12)]));
+    const predictions = element.querySelector('table[aria-label="Prediction statistics by observable"]');
+    expect(predictions.querySelectorAll("tbody tr").length).toBe(1);
+    expect(predictions.textContent).toContain("GMFE");
+    expect(predictions.textContent).toContain("Within 2-fold");
+    expect(element.querySelector('table[aria-label="Error-model diagnostics by observable"]').textContent).toContain("95% coverage");
+    expect(element.querySelector("#fit-statistics-title").closest("section").textContent).toContain("AICc");
+    const scale = element.querySelector('select[name="agreement-scale"]');
+    expect([...scale.options].map((option) => option.value)).toEqual(["auto", "linear", "log"]);
+    expect(element.querySelector('input[name="prediction-intervals"]').checked).toBe(true);
+    scale.value = "linear";
+    scale.dispatchEvent(new Event("change"));
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(element.querySelectorAll(".plot.error").length).toBe(0);
+  });
+
   it("shows the plots under Optimization, Fit quality and Parameters and observables", async () => {
     const element = await mount(resultOf([run(0, 12), run(1, 14)]));
     const groups = [...element.querySelectorAll(".report-group")];
@@ -204,6 +222,21 @@ describe("the fit report of the results view", () => {
       const svg = await caught.blobs[0].text();
       expect(svg).toMatch(/^<svg/);
       expect(svg).toContain("Waterfall");
+    } finally {
+      restore();
+    }
+  });
+
+  it("includes the fit statistics and selected plot settings in the JSON download", async () => {
+    const element = await mount(resultOf([run(0, 12)]));
+    const { caught, restore } = downloads();
+    try {
+      [...element.querySelectorAll("button")].find((button) => button.textContent.trim() === "JSON").click();
+      const payload = JSON.parse(await caught.blobs[0].text());
+      expect(payload.statistics).toMatchObject({ n: rows.length, k: 2 });
+      expect(payload.statistics.rows[0].observable).toBe(rows[0].observableId);
+      expect(payload.plotOptions).toEqual({ agreementScale: "auto", predictionIntervals: true });
+      expect(payload.result.runs).toHaveLength(1);
     } finally {
       restore();
     }

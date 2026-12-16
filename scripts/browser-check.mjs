@@ -33,6 +33,8 @@ function option(name) {
 }
 
 const DIST = path.resolve(option("--dist") ?? process.env.PETAB_DASHBOARD_OUT ?? path.join(APP, "dist"));
+// Test a candidate core runtime without changing the app's released npm dependency or build.
+const RUNTIME = process.env.SBMLSIM_CORE_RUNTIME;
 /** A sub-path the app is served under: every URL of the build is relative, so it runs there as
  * at the root of https://petab.de/. */
 const BASE = "/petab/";
@@ -95,6 +97,8 @@ function serve() {
     const url = new URL(request.url, "http://localhost");
     let file = url.pathname.startsWith(BASE) ? path.join(DIST, decodeURIComponent(url.pathname.slice(BASE.length))) : null;
     if (file && !file.startsWith(DIST)) file = null;
+    const module = file && /^(engine|mathlib|compiler|plot)(?:-[^.]+)?\.wasm$/.exec(path.basename(file));
+    if (RUNTIME && module) file = path.join(RUNTIME, `${module[1]}.wasm`);
     if (file && existsSync(file) && statSync(file).isDirectory()) file = path.join(file, "index.html");
     if (!file || !existsSync(file)) {
       response.writeHead(404).end();
@@ -292,6 +296,20 @@ async function main() {
     const scaled = await evaluate(DRAWN_SCALED);
     if (scaled.length > 0) throw new Error(`plots scaled to their card: ${scaled.join(", ")}`);
     step("the results show the eight plots in Optimization, Fit quality and Parameters and observables");
+    const statistics = await evaluate(`(() => ({ predictions: document.querySelectorAll('table[aria-label="Prediction statistics by observable"] tbody tr').length, residuals: document.querySelectorAll('table[aria-label="Error-model diagnostics by observable"] tbody tr').length, criteria: document.getElementById("fit-statistics-title").closest("section").textContent.includes("AICc") }))()`);
+    if (statistics.predictions !== 3 || statistics.residuals !== 3 || !statistics.criteria) throw new Error(`missing fit statistics: ${JSON.stringify(statistics)}`);
+    step("the best fit shows prediction statistics, likelihood criteria and error-model diagnostics");
+    await until(`["goodness", "bland-altman", "observables"].every((key) => document.querySelector('[data-plot="' + key + '"] [data-legend="noise:interval"]')) && document.querySelector('[data-plot=residuals] [data-element^="interval_"]') && document.querySelector('[data-plot=observables] [data-element^="band_"][data-legend="noise:interval"]')`, "the error-model intervals and dense observable bands");
+    await evaluate(`(() => { const select = document.querySelector("select[name=agreement-scale]"); select.value = "linear"; select.dispatchEvent(new Event("change")); return true; })()`);
+    await until(`document.querySelector("[data-plot=goodness] svg.sbmlsim-figure") && !document.querySelector("[data-plot=goodness]").textContent.includes("(log)")`, "linear axes in every goodness-of-fit panel");
+    await evaluate(`(() => { const select = document.querySelector("select[name=agreement-scale]"); select.value = "log"; select.dispatchEvent(new Event("change")); return true; })()`);
+    await until(`document.querySelector("[data-plot=goodness]")?.textContent.includes("nonpositive omitted")`, "omitted zero predictions identified on logarithmic axes");
+    await click(`document.querySelector("input[name=prediction-intervals]")`);
+    await until(`document.querySelectorAll(".plot svg.sbmlsim-figure").length === 8 && !document.querySelector('[data-legend="noise:interval"]') && !document.querySelector('[data-plot=residuals] [data-element^="interval_"]')`, "hidden error-model intervals");
+    await click(`document.querySelector("input[name=prediction-intervals]")`);
+    await evaluate(`(() => { const select = document.querySelector("select[name=agreement-scale]"); select.value = "auto"; select.dispatchEvent(new Event("change")); return true; })()`);
+    await until(`document.querySelector('[data-plot=observables] [data-element^="band_"][data-legend="noise:interval"]') && !document.querySelector("[data-plot=goodness]").textContent.includes("nonpositive omitted")`, "restored intervals and automatic axes");
+    step("the report draws dense error-model bands, switches axes and toggles intervals");
 
     // the sd of every observable is a noise parameter: marked, and an error group of its own
     const noise = await evaluate(
@@ -399,7 +417,9 @@ async function main() {
     const counters = await evaluate(`Object.fromEntries([...document.querySelectorAll(".counters div")].map((d) => [d.querySelector("dt").textContent, d.querySelector("dd").textContent.trim()]))`);
     if (counters.Points !== "176 / 176" || counters.Failed !== "0") throw new Error(`the counters of the sensitivity are ${JSON.stringify(counters)}`);
     await until(fitsNarrow, "the Sobol indices at the width of a narrow screen in the dark theme");
-    step("the Sobol indices of a small design draw with their failed points");
+    const sobolBars = await evaluate(`(() => { const svg = document.querySelector("[data-plot=sensitivity] svg.sbmlsim-figure"); return { first: svg.querySelectorAll('.sbmlsim-bar[data-legend="S1"]').length, total: svg.querySelectorAll('.sbmlsim-bar[data-legend="ST"]').length, sd: document.querySelector(".sensitivity-result").textContent.includes("bootstrap SD"), errors: ["S1", "ST"].every((key) => svg.querySelector('.sbmlsim-bar[data-legend="' + key + '"] path[fill="none"][stroke]')) }; })()`);
+    if (!sobolBars.first || !sobolBars.total || !sobolBars.sd || !sobolBars.errors) throw new Error(`the Sobol plot is missing its grouped bars or SD errors: ${JSON.stringify(sobolBars)}`);
+    step("the Sobol indices draw as S1 and ST bars with bootstrap SD");
 
     await evaluate(`(() => { const select = document.querySelector("select[name=method]"); select.value = "morris"; select.dispatchEvent(new Event("change")); return true; })()`);
     await until(`document.querySelector("input[name=samples]").placeholder === "64"`, "the trajectories of Morris");

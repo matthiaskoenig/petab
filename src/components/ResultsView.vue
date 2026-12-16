@@ -5,6 +5,7 @@
 import { computed, inject, ref, shallowRef, watch } from "vue";
 
 import { columnFormat, formatDuration, formatNumber } from "../core/format.js";
+import { fitStatistics } from "../core/fit-statistics.js";
 import { cardSpans, spansRow } from "../core/layout.js";
 import { noiseGroups, ROLES } from "../core/noise.js";
 import { REPORT_GROUPS, reportFigures } from "../core/report.js";
@@ -32,6 +33,23 @@ function analyse(view) {
 providePlots(() => state.problem.title);
 const result = computed(() => state.result);
 const summary = computed(() => state.problem.summary);
+const statistics = computed(() => fitStatistics({ summary: summary.value, evaluation: result.value.evaluation }));
+const statisticText = (value) => Number.isFinite(value) ? formatNumber(value, 4) : "–";
+const fractionText = (count, n) => n > 0 ? `${count} / ${n} (${formatNumber(100 * count / n, 3)}%)` : "–";
+const plotOptions = ref({ agreementScale: "auto", predictionIntervals: true });
+const likelihoodMetrics = computed(() => {
+  const stats = statistics.value;
+  if (!stats) return [];
+  return [
+    ["Evaluated measurements", `${stats.finite} / ${stats.n}`, "finite measurement-prediction pairs"],
+    ["Estimated parameters", stats.k, "includes estimated noise parameters"],
+    ["Degrees of freedom", stats.dof, "number of measurements minus estimated parameters"],
+    ["Reduced χ²", statisticText(stats.reducedChi2), "sum of squared standardized residuals / degrees of freedom; normal or log-normal noise only"],
+    ["AIC", statisticText(stats.aic), "2k - 2 log-likelihood; all measurements must be evaluated"],
+    ["AICc", statisticText(stats.aicc), "AIC + 2k(k + 1)/(n - k - 1); defined only for n > k + 1"],
+    ["BIC", statisticText(stats.bic), "k ln(n) - 2 log-likelihood; includes estimated noise parameters"],
+  ];
+});
 
 /** The objectives of the runs, the best one of the metrics with them: one format. */
 const objectiveText = computed(() => columnFormat(result.value.runs.map(({ objective }) => objective), 7));
@@ -109,8 +127,8 @@ const figures = shallowRef([]);
 const reportError = ref(null);
 const drawing = ref(false);
 watch(
-  result,
-  async (current) => {
+  [result, () => plotOptions.value.agreementScale, () => plotOptions.value.predictionIntervals],
+  async ([current]) => {
     figures.value = [];
     reportError.value = null;
     drawing.value = true;
@@ -125,6 +143,7 @@ watch(
         // times of the measurements without
         curves: current.curves ?? null,
         noise: state.problem.noise,
+        plotOptions: plotOptions.value,
         fitPlots: core.createFitPlots({ plot }),
       });
     } catch (error) {
@@ -151,6 +170,8 @@ function download() {
     parameters: summary.value.parameters.map(({ id }) => id),
     settings: { ...state.settings },
     result: result.value,
+    statistics: statistics.value,
+    plotOptions: { ...plotOptions.value },
   };
   downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `${fileName(state.problem.title, "fit")}.json`);
 }
@@ -198,6 +219,57 @@ function download() {
           <b :class="reference.difference >= -0.1 ? 'good' : 'off'">{{ reference.difference >= 0 ? "+" : "" }}{{ formatNumber(reference.difference, 3) }}</b>
           from it.
         </p>
+      </div>
+    </section>
+
+    <section v-if="statistics" class="card" aria-labelledby="fit-statistics-title">
+      <div class="card-head"><h2 id="fit-statistics-title">Fit statistics</h2></div>
+      <div class="card-body">
+        <dl class="metrics">
+          <div v-for="[label, value, hint] in likelihoodMetrics" :key="label" :title="hint">
+            <dt>{{ label }}</dt><dd>{{ value }}</dd>
+          </div>
+        </dl>
+        <p class="card-note statistics-note">Errors are in each observable's original units; bias is prediction minus measurement. Fold statistics use positive pairs only.</p>
+      </div>
+      <div class="scroll statistics-scroll" role="region" aria-label="Prediction statistics, scroll for more columns" tabindex="0">
+        <table class="grid" aria-label="Prediction statistics by observable">
+          <thead><tr>
+            <th>Observable</th><th class="num" title="finite pairs / all measurements">n</th>
+            <th class="num" title="coefficient of determination, 1 - SSE/SST, on original values">R²</th>
+            <th class="num" title="root mean squared error">RMSE</th><th class="num" title="mean absolute error">MAE</th>
+            <th class="num" title="mean prediction minus measurement">Bias</th>
+            <th class="num" title="geometric mean fold error, exp(mean(abs(ln(f/y))))">GMFE</th>
+            <th class="num" title="average fold error, exp(mean(ln(f/y)))">AFE</th>
+            <th class="num" title="pairs within a factor of two / positive pairs">Within 2-fold</th>
+          </tr></thead>
+          <tbody><tr v-for="row in statistics.rows" :key="row.observable">
+            <td class="mono id">{{ row.observable }}</td><td class="num">{{ row.n }} / {{ row.total }}</td>
+            <td v-for="key in ['r2', 'rmse', 'mae', 'bias', 'gmfe', 'afe']" :key="key" class="num mono">{{ statisticText(row[key]) }}</td>
+            <td class="num">{{ fractionText(row.twofold, row.positive) }}</td>
+          </tr></tbody>
+        </table>
+      </div>
+      <div class="card-body">
+        <h3 class="diagnostics-title">Error-model diagnostics</h3>
+        <p class="card-note">Residuals are (measurement - prediction) / SD, in ln units for log noise. Laplace SD is √2 times its scale. Coverage uses the fitted distribution's central 95% interval.</p>
+      </div>
+      <div class="scroll statistics-scroll" role="region" aria-label="Error-model diagnostics, scroll for more columns" tabindex="0">
+        <table class="grid" aria-label="Error-model diagnostics by observable">
+          <thead><tr>
+            <th>Observable</th><th class="num" title="pairs with a valid standardized residual / all measurements">n</th>
+            <th class="num" title="mean standardized residual, expected near 0">Mean r</th>
+            <th class="num" title="sample standard deviation, expected near 1">SD r</th>
+            <th class="num" title="root mean square standardized residual, expected near 1">RMS r</th>
+            <th class="num" title="sum of squared standardized residuals">Σr²</th>
+            <th class="num" title="measurements inside the 95% observation prediction interval / valid residuals">95% coverage</th>
+          </tr></thead>
+          <tbody><tr v-for="row in statistics.rows" :key="row.observable">
+            <td class="mono id">{{ row.observable }}</td><td class="num">{{ row.residualN }} / {{ row.total }}</td>
+            <td v-for="key in ['mean', 'sd', 'rms', 'squares']" :key="key" class="num mono">{{ statisticText(row.residual[key]) }}</td>
+            <td class="num">{{ fractionText(row.covered, row.residualN) }}</td>
+          </tr></tbody>
+        </table>
       </div>
     </section>
 
@@ -293,6 +365,22 @@ function download() {
       </div>
     </section>
 
+    <section class="card" aria-labelledby="plot-settings-title">
+      <div class="card-head"><h2 id="plot-settings-title">Plot settings</h2></div>
+      <div class="card-body plot-settings">
+        <label class="field">
+          <span>Agreement axes</span>
+          <select v-model="plotOptions.agreementScale" name="agreement-scale">
+            <option value="auto">Automatic per panel</option>
+            <option value="linear">Linear</option>
+            <option value="log">Logarithmic</option>
+          </select>
+        </label>
+        <label class="interval-toggle"><input v-model="plotOptions.predictionIntervals" type="checkbox" name="prediction-intervals">95% error-model prediction intervals</label>
+        <p class="card-note">Automatic axes are linear when a measurement or prediction is zero or negative. Twofold guides are f = 2y and f = y/2. Logarithmic axes omit nonpositive pairs and show their count.</p>
+        <p class="card-note">Intervals describe observation noise at the fitted parameters. Observable bands use the error model evaluated along the prediction curve, with pointwise intervals when measurement overrides differ. Parameter uncertainty is separate.</p>
+      </div>
+    </section>
     <PlotDialog />
     <div v-if="reportError" class="alert">
       <Icon name="alert" />
@@ -387,6 +475,49 @@ function download() {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.statistics-note {
+  margin: 0.9rem 0 0;
+}
+
+.statistics-scroll .grid td:first-child,
+.statistics-scroll .grid th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: 1px 0 var(--border);
+}
+
+.statistics-scroll .grid td:first-child {
+  background: var(--brand-surface);
+}
+
+.statistics-scroll .grid th:first-child {
+  z-index: 2;
+}
+
+.diagnostics-title {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+
+.plot-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.plot-settings p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.interval-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .reference {

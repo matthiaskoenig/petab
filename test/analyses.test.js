@@ -19,6 +19,7 @@ import {
   profileRows,
   sensitivityFraction,
   sensitivityRequest,
+  sobolPlotInput,
   takeProfilePoints,
 } from "../src/core/analyses.js";
 
@@ -141,6 +142,29 @@ describe("the live profiles", () => {
     takeProfilePoints(progress, [point("k1", true, 1.8, 9, 0, 2)]);
     const input = liveProfiles({ progress, summary: SUMMARY, x: [1.5, 2.5], minimum: 10, level: 0.95 });
     expect(input.threshold).toBeCloseTo(9 + 3.841459 / 2, 5);
+  });
+});
+
+describe("Sobol bars with bootstrap SD", () => {
+  it("recover SD from confidence half widths without changing the saved analysis", () => {
+    const input = { method: "sobol", parameters: ["p"], outputs: [{ name: "objective", S1: [0.2], ST: [0.5], S1Conf: [1.959963984540054 * 0.1], STConf: [1.959963984540054 * 0.2] }] };
+    const plotted = sobolPlotInput(input);
+    expect(plotted.outputs[0].S1Sd[0]).toBeCloseTo(0.1);
+    expect(plotted.outputs[0].STSd[0]).toBeCloseTo(0.2);
+    expect(plotted.outputs[0].S1Conf).toEqual(plotted.outputs[0].S1Sd);
+    expect(input.outputs[0].S1Conf[0]).toBeCloseTo(0.1959963984540054);
+    expect(plotted.title).toContain("±1 bootstrap SD");
+  });
+
+  it("prefer explicit SD and keep missing or failed uncertainty unavailable", () => {
+    const value = { outputs: [{ name: "obs", S1_sd: [0.1, null, NaN, -1], STSd: [0.2], S1_conf: [0.5], STConf: [0.6] }, { name: "no uncertainty" }] };
+    const plotted = sobolPlotInput(value);
+    expect(plotted.outputs[0].S1Sd).toEqual([0.1, null, null, null]);
+    expect(plotted.outputs[0].STSd).toEqual([0.2]);
+    expect(plotted.outputs[0]).not.toHaveProperty("S1_sd");
+    expect(plotted.outputs[0]).not.toHaveProperty("S1_conf");
+    expect(plotted.outputs[1].S1Sd).toBeNull();
+    expect(() => sobolPlotInput(value, 1)).toThrow(/confidence level/);
   });
 });
 

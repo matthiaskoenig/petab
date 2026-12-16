@@ -11,8 +11,8 @@ Both analyses run on the workers of the fit, and both can run before a fit.
 
 ## Sensitivity
 
-**Sensitivity** gives the global sensitivity of the objective and of chosen observables over the bounds of the parameters: the first order and total indices of Sobol as two matrices of discs, a row per parameter and a column per output, or the elementary effects of Morris as bars and tables.
+**Sensitivity** gives the global sensitivity of the objective and of chosen observables over the bounds of the parameters: the first order (S1) and total order (ST) indices of Sobol as grouped bars side by side for each parameter, or the elementary effects of Morris as bars and tables. Sobol error bars show one bootstrap standard deviation. Missing uncertainty has no error bar.
 
-A matrix gives its values in its cells where they are large enough, else its discs alone. On a narrow screen a matrix of many parameters, and a plot much wider than the screen, scroll sideways; a fade at the edge shows that there is more.
+Each output has its own panel. Long parameter names remain readable along the vertical axis. On a narrow screen a plot much wider than the screen scrolls sideways; a fade at the edge shows that there is more.
 
 These are [the analyses at a point](https://matthiaskoenig.github.io/sbmlsim-core/petab/#analyses-at-a-point) of sbmlsim-core.

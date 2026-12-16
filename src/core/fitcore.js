@@ -211,7 +211,12 @@ export function createSession({ core, wasm, createWorker }) {
         onStage?.("Predicting the observables of the best fit");
         try {
           // plain arrays, as the rest of the result, which the page downloads as JSON
-          curves = (await problem.predict(result.best.x)).map((curve) => ({ ...curve, time: Array.from(curve.time), values: Array.from(curve.values) }));
+          curves = (await problem.predict(result.best.x)).map((curve) => ({
+            ...curve,
+            time: Array.from(curve.time),
+            values: Array.from(curve.values),
+            ...(curve.sigma ? { sigma: Array.from(curve.sigma) } : {}),
+          }));
         } catch {
           curves = null;
         }
