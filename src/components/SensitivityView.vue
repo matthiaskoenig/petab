@@ -5,7 +5,7 @@
 // as they are evaluated.
 import { computed, inject, nextTick, ref, shallowRef, watch } from "vue";
 
-import { analysisFigure, METHODS, morrisRows, sensitivityFraction } from "../core/analyses.js";
+import { analysisFigure, METHODS, morrisRows, sensitivityFraction, sobolPlotInput } from "../core/analyses.js";
 import { columnFormat, formatDuration } from "../core/format.js";
 import { useClock } from "../clock.js";
 import { loadFitPlots } from "../fitplots.js";
@@ -95,10 +95,8 @@ watch(
     try {
       const fitPlots = await loadFitPlots();
       if (sensitivity.value?.value !== value) return;
-      // the indices of Sobol as matrices of discs, a row per parameter and a column per output;
-      // the effects of Morris as bars, which the tables below give in numbers
-      const builder = value.method === "morris" ? "sensitivity" : "sensitivityMatrix";
-      figure.value = analysisFigure({ key: "sensitivity", title, builder, input: value, fitPlots });
+      const input = value.method === "morris" ? value : sobolPlotInput(value, sensitivity.value.options.confLevel ?? 0.95);
+      figure.value = analysisFigure({ key: "sensitivity", title, builder: "sensitivity", input, fitPlots });
     } catch (error) {
       figure.value = { key: "sensitivity", title, spec: null, note: null, error: error.message };
     }
@@ -229,8 +227,8 @@ const morris = computed(() => {
           </div>
         </div>
 
-        <!-- the matrices of one or two outputs in a card of half the row, which they fill -->
-        <PlotGrid v-if="figure" :figures="[{ figure, wide: sensitivity.value?.method === 'morris' || (sensitivity.value?.outputs.length ?? 0) > 2 }]" />
+        <p v-if="figure && sensitivity.value?.method === 'sobol'" class="card-note">S1 and ST are shown side by side for each parameter. Error bars show ±1 bootstrap SD; unavailable uncertainty has no error bar.</p>
+        <PlotGrid v-if="figure" :figures="[{ figure, wide: true }]" />
 
         <section v-for="output in morris ?? []" :key="output.name" class="card">
           <div class="card-head">

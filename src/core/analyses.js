@@ -154,6 +154,27 @@ export function sensitivityFraction(progress) {
   return Math.min(1, progress.done / progress.total);
 }
 
+/** Grouped Sobol bars with one bootstrap SD. Older runtimes give z times that SD as
+ * confidence half widths; keep the original analysis unchanged for download and tables. */
+export function sobolPlotInput(value, confLevel = 0.95) {
+  if (!(confLevel > 0 && confLevel < 1)) throw new RangeError("The bootstrap confidence level must be between 0 and 1.");
+  const z = normalQuantile((1 + confLevel) / 2);
+  const outputs = value.outputs.map((output) => {
+    const sd = (index) => {
+      const standard = output[`${index}Sd`] ?? output[`${index}_sd`];
+      const confidence = output[`${index}Conf`] ?? output[`${index}_conf`];
+      const values = standard ?? confidence;
+      if (!values) return null;
+      return Array.from(values, (v) => Number.isFinite(v) && v >= 0 ? v / (standard ? 1 : z) : null);
+    };
+    const S1Sd = sd("S1");
+    const STSd = sd("ST");
+    const fields = Object.fromEntries(Object.entries(output).filter(([key]) => !/^(S1|ST)_(sd|conf)$/.test(key)));
+    return { ...fields, S1Sd, STSd, S1Conf: S1Sd, STConf: STSd };
+  });
+  return { ...value, outputs, title: "Sobol indices (±1 bootstrap SD)" };
+}
+
 /** The settings of the forms of a new problem: every estimated parameter, 95 %, Sobol of the
  * objective, the defaults of the engine elsewhere. */
 export function defaultAnalysisSettings(summary) {

@@ -222,6 +222,9 @@ describe("the fit of the dashboard", () => {
       expect(curve.time.length).toBeGreaterThanOrEqual(200);
       expect(curve.values.length).toBe(curve.time.length);
       expect(Array.isArray(curve.time) && Array.isArray(curve.values)).toBe(true);
+      session.problem.predict = async () => [{ observable: "obs_V", time: new Float64Array([0, 1]), values: new Float64Array([3, 2]), sigma: new Float64Array([0.1, 0.2]), distribution: "log-normal" }];
+      const withNoise = await session.fit({ options: { starts: 1, maxIterations: 2 } });
+      expect(withNoise.curves[0]).toEqual({ observable: "obs_V", time: [0, 1], values: [3, 2], sigma: [0.1, 0.2], distribution: "log-normal" });
       session.problem.predict = async () => {
         throw new Error("the prediction broke");
       };

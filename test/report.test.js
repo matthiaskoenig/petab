@@ -104,6 +104,15 @@ describe("the groups of the report", () => {
 });
 
 describe("reportInputs", () => {
+  it("passes the selected scale and interval visibility to the relevant plot builders", () => {
+    const inputs = reportInputs({ summary, result, evaluation, plotOptions: { agreementScale: "linear", predictionIntervals: false } });
+    expect(inputs.goodness.input.agreement_scale).toBe("linear");
+    expect(inputs["bland-altman"].input.agreement_scale).toBe("linear");
+    for (const key of ["goodness", "bland-altman", "residuals", "observables"]) expect(inputs[key].input.prediction_intervals).toBe(false);
+    expect(inputs.cost.input).not.toHaveProperty("prediction_intervals");
+    expect(inputs.observables.input).not.toHaveProperty("agreement_scale");
+  });
+
   it("gives the runs, the parameters and the evaluation with the rows of the measurements", () => {
     const inputs = reportInputs({ summary, result, evaluation });
     expect(inputs.waterfall).toEqual({ input: { runs: result.runs } });
@@ -233,7 +242,7 @@ describe("reportFigures through plot.wasm", () => {
 
   it("weights the residuals and the cost of a log-normal noise as the ones of the logarithms", () => {
     const figures = rendered(reportFigures({ summary, result, evaluation, fitPlots }));
-    expect(figures.residuals.spec.plots[0].y.label).toBe("Weighted residual (ln y - ln f(x)) / σ");
+    expect(figures.residuals.spec.plots[0].y.label).toMatch(/^(Weighted residual \(ln y - ln f\(x\)\) \/ σ|Standardized residual \(ln y - ln f\(x\)\) \/ SD)$/);
     const points = figures.residuals.spec.plots[0].elements.find(({ id }) => id === "points_0");
     const expected = rows.map((row, k) => (Math.log(Number(row.measurement)) - Math.log(evaluation.simulated[k])) / evaluation.sigma[k]);
     expect(points.y.length).toBe(expected.length);
@@ -251,7 +260,7 @@ describe("reportFigures through plot.wasm", () => {
     const [panel] = figure.spec.plots;
     expect(panel.x.label).toBe("Error group");
     expect(panel.x.categories).toEqual(["Cveplasma_mid", "Cveplasma_mid1oh"]);
-    expect(panel.y.label).toBe("Weighted residual (ln y - ln f(x)) / σ");
+    expect(panel.y.label).toMatch(/^(Weighted residual \(ln y - ln f\(x\)\) \/ σ|Standardized residual \(ln y - ln f\(x\)\) \/ SD)$/);
     const points = panel.elements.filter(({ id }) => id.startsWith("points_")).flatMap(({ y }) => y);
     expect(points).toHaveLength(at.simulated.length);
     // ln(y / f) = -0.1 sin(k + 1), over the sigma 0.1

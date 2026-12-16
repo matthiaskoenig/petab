@@ -82,13 +82,15 @@ function groupedResiduals({ tables, simulated, sigma, noise }) {
  *   and the `evaluationError` of a best point which could not be evaluated
  * @param {object|null} options.evaluation the evaluation of the best point (`simulated`, `sigma`)
  * @param {object[]|null} [options.curves] the dense prediction of the best point for the
- *   observables, `{ observable, experiment, time, values }` per curve; without, the observables
+ *   observables, `{ observable, experiment, time, values, sigma?, distribution? }` per curve; without, the observables
  *   show the prediction at the times of the measurements
  * @param {Map<string, object>|null} [options.noise] the noise parameters of the problem
  *   (`noiseParameters`), whose error groups get their residuals
+ * @param {object|null} [options.plotOptions] agreementScale (auto, linear or log) and
+ *   predictionIntervals (whether to show 95% error-model observation intervals)
  * @returns {Record<string, {input?: object, note?: string}>}
  */
-export function reportInputs({ summary, result, evaluation, curves = null, noise = null }) {
+export function reportInputs({ summary, result, evaluation, curves = null, noise = null, plotOptions = null }) {
   const { runs } = result;
   const inputs = { waterfall: { input: { runs } }, traces: { input: { runs: objectiveTraces(runs) } } };
   const anyFinite = runs.some(({ objective }) => Number.isFinite(objective));
@@ -124,6 +126,13 @@ export function reportInputs({ summary, result, evaluation, curves = null, noise
   if (curves) inputs.observables = { input: { ...input, curves } };
   const grouped = noise?.size > 0 ? groupedResiduals({ tables: summary.tables, simulated, sigma, noise }) : null;
   if (grouped) inputs["noise-residuals"] = { input: grouped };
+  if (plotOptions) {
+    for (const key of ["goodness", "bland-altman", "residuals", "noise-residuals", "observables"]) {
+      if (!inputs[key]) continue;
+      inputs[key] = { input: { ...inputs[key].input, prediction_intervals: plotOptions.predictionIntervals } };
+    }
+    for (const key of ["goodness", "bland-altman"]) inputs[key].input.agreement_scale = plotOptions.agreementScale;
+  }
   return inputs;
 }
 
@@ -162,8 +171,8 @@ export function remembered(build) {
  * @returns {{key: string, title: string, group: string, spec: object|null, note: string|null,
  *   error: string|null, build?: (width: number) => object}[]}
  */
-export function reportFigures({ summary, result, evaluation, curves = null, noise = null, fitPlots }) {
-  const inputs = reportInputs({ summary, result, evaluation, curves, noise });
+export function reportFigures({ summary, result, evaluation, curves = null, noise = null, plotOptions = null, fitPlots }) {
+  const inputs = reportInputs({ summary, result, evaluation, curves, noise, plotOptions });
   return REPORT_PLOTS.filter(({ key }) => inputs[key]).map(({ key, builder, group, title, atWidth }) => {
     const figure = { key, title, group, spec: null, note: null, error: null };
     const { input, note } = inputs[key];
