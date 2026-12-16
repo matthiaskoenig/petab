@@ -299,19 +299,17 @@ async function main() {
     const statistics = await evaluate(`(() => ({ predictions: document.querySelectorAll('table[aria-label="Prediction statistics by observable"] tbody tr').length, residuals: document.querySelectorAll('table[aria-label="Error-model diagnostics by observable"] tbody tr').length, criteria: document.getElementById("fit-statistics-title").closest("section").textContent.includes("AICc") }))()`);
     if (statistics.predictions !== 3 || statistics.residuals !== 3 || !statistics.criteria) throw new Error(`missing fit statistics: ${JSON.stringify(statistics)}`);
     step("the best fit shows prediction statistics, likelihood criteria and error-model diagnostics");
-    if (RUNTIME) {
-      await until(`["goodness", "bland-altman", "observables"].every((key) => document.querySelector('[data-plot="' + key + '"] [data-legend="noise:interval"]')) && document.querySelector('[data-plot=residuals] [data-element^="interval_"]') && document.querySelector('[data-plot=observables] [data-element^="band_"][data-legend="noise:interval"]')`, "the error-model intervals and dense observable bands");
-      await evaluate(`(() => { const select = document.querySelector("select[name=agreement-scale]"); select.value = "linear"; select.dispatchEvent(new Event("change")); return true; })()`);
-      await until(`document.querySelector("[data-plot=goodness] svg.sbmlsim-figure") && !document.querySelector("[data-plot=goodness]").textContent.includes("(log)")`, "linear axes in every goodness-of-fit panel");
-      await evaluate(`(() => { const select = document.querySelector("select[name=agreement-scale]"); select.value = "log"; select.dispatchEvent(new Event("change")); return true; })()`);
-      await until(`document.querySelector("[data-plot=goodness]")?.textContent.includes("nonpositive omitted")`, "omitted zero predictions identified on logarithmic axes");
-      await click(`document.querySelector("input[name=prediction-intervals]")`);
-      await until(`document.querySelectorAll(".plot svg.sbmlsim-figure").length === 8 && !document.querySelector('[data-legend="noise:interval"]') && !document.querySelector('[data-plot=residuals] [data-element^="interval_"]')`, "hidden error-model intervals");
-      await click(`document.querySelector("input[name=prediction-intervals]")`);
-      await evaluate(`(() => { const select = document.querySelector("select[name=agreement-scale]"); select.value = "auto"; select.dispatchEvent(new Event("change")); return true; })()`);
-      await until(`document.querySelector('[data-plot=observables] [data-element^="band_"][data-legend="noise:interval"]') && !document.querySelector("[data-plot=goodness]").textContent.includes("nonpositive omitted")`, "restored intervals and automatic axes");
-      step("the candidate runtime draws dense error-model bands, switches axes and toggles intervals");
-    }
+    await until(`["goodness", "bland-altman", "observables"].every((key) => document.querySelector('[data-plot="' + key + '"] [data-legend="noise:interval"]')) && document.querySelector('[data-plot=residuals] [data-element^="interval_"]') && document.querySelector('[data-plot=observables] [data-element^="band_"][data-legend="noise:interval"]')`, "the error-model intervals and dense observable bands");
+    await evaluate(`(() => { const select = document.querySelector("select[name=agreement-scale]"); select.value = "linear"; select.dispatchEvent(new Event("change")); return true; })()`);
+    await until(`document.querySelector("[data-plot=goodness] svg.sbmlsim-figure") && !document.querySelector("[data-plot=goodness]").textContent.includes("(log)")`, "linear axes in every goodness-of-fit panel");
+    await evaluate(`(() => { const select = document.querySelector("select[name=agreement-scale]"); select.value = "log"; select.dispatchEvent(new Event("change")); return true; })()`);
+    await until(`document.querySelector("[data-plot=goodness]")?.textContent.includes("nonpositive omitted")`, "omitted zero predictions identified on logarithmic axes");
+    await click(`document.querySelector("input[name=prediction-intervals]")`);
+    await until(`document.querySelectorAll(".plot svg.sbmlsim-figure").length === 8 && !document.querySelector('[data-legend="noise:interval"]') && !document.querySelector('[data-plot=residuals] [data-element^="interval_"]')`, "hidden error-model intervals");
+    await click(`document.querySelector("input[name=prediction-intervals]")`);
+    await evaluate(`(() => { const select = document.querySelector("select[name=agreement-scale]"); select.value = "auto"; select.dispatchEvent(new Event("change")); return true; })()`);
+    await until(`document.querySelector('[data-plot=observables] [data-element^="band_"][data-legend="noise:interval"]') && !document.querySelector("[data-plot=goodness]").textContent.includes("nonpositive omitted")`, "restored intervals and automatic axes");
+    step("the report draws dense error-model bands, switches axes and toggles intervals");
 
     // the sd of every observable is a noise parameter: marked, and an error group of its own
     const noise = await evaluate(
