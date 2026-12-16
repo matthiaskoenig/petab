@@ -108,13 +108,13 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   <div class="shell" :class="[`width-${width}`, { embedded }]">
     <header class="top" :class="{ ruled: !tabbed }">
       <div class="top-inner">
-        <div class="brand">
+        <a class="brand" href="./" aria-label="PEtab landing page">
           <!-- the mark of sbmlsim-core, 32 px on its grid of 16; the light drawing in the light
                theme, the dark one in the dark -->
           <img class="mark theme-light" :src="mark" alt="" width="32" height="32" />
           <img class="mark theme-dark" :src="markDark" alt="" width="32" height="32" />
           <span class="brand-name">PEtab</span>
-        </div>
+        </a>
         <!-- the open problem as context on the other views; the page of the problem has its title
              and its counts itself -->
         <div v-if="state.problem && state.view !== 'problem'" class="current" :title="state.problem.title">
@@ -132,10 +132,6 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
             aria-label="Documentation" data-testid="documentation">
             <Icon name="book" /><span class="hide-narrow">Documentation</span>
           </a>
-          <button v-if="state.problem" class="top-link" type="button" :disabled="state.busy !== null"
-            :aria-pressed="state.view === 'open'" title="Open an example, a benchmark problem or your own" @click="state.view = 'open'">
-            <Icon name="folder" /><span class="hide-narrow">Open another</span>
-          </button>
           <a v-if="embedded" class="top-link" :href="`./${link}`" target="_blank" rel="noopener" title="Open in a new tab">
             <Icon name="external" /><span class="hide-narrow">New tab</span>
           </a>
@@ -227,6 +223,8 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   align-items: center;
   gap: 0.6rem;
   flex: none;
+  color: inherit;
+  text-decoration: none;
 }
 
 .mark {
