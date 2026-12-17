@@ -4,7 +4,9 @@ Explore and fit [PEtab](https://petab.readthedocs.io/en/latest/) v2 problems in 
 
 The dashboard opens a PEtab v2 problem in the page, links its tables to each other, fits it with the engine of [sbmlsim-core](https://github.com/matthiaskoenig/sbmlsim-core) and analyses the identifiability and the sensitivity of its parameters. Everything runs in the browser: your own problem never leaves the machine.
 
-Open your own problem (files, a folder, a zip or a link), one of four examples, or a problem of the [PEtab benchmark collection](https://github.com/PEtab-dev/petab-benchmark-problems).
+The dashboard supports **SBML** and **CellML** models. It opens SBML directly and converts self-contained CellML models to SBML in the browser with [sbml2cellml](https://github.com/matthiaskoenig/sbml2cellml) before fitting and analysis. See [model formats](docs/opening.md#model-formats) or compare Boehm 2014 in [SBML](https://petab.de/?example=Boehm_JProteomeRes2014) and [CellML](https://petab.de/?example=Boehm_JProteomeRes2014_CellML).
+
+Open your own problem (files, a folder, a zip or a link), one of five examples, or a problem of the [PEtab benchmark collection](https://github.com/PEtab-dev/petab-benchmark-problems).
 
 **Documentation: <https://petab.de/docs/>** (built from [`docs/`](docs/) by Zensical).
 

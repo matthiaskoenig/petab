@@ -7,7 +7,7 @@
 import { unzipSync } from "fflate";
 
 /** The files of a PEtab problem: its YAML, its tables and its models. */
-export const PETAB_FILE = /\.(ya?ml|tsv|xml|sbml)$/i;
+export const PETAB_FILE = /\.(ya?ml|tsv|xml|sbml|cellml)$/i;
 
 /** The README of a problem, which the page shows beside it and the engine never reads. */
 const README = /(^|\/)readme\.md$/i;
@@ -57,7 +57,7 @@ export function problemFiles(entries) {
     .filter(({ path }) => !hidden(path));
   const kept = all.filter(({ path }) => PETAB_FILE.test(path));
   if (kept.length === 0) {
-    throw new UploadError("The upload has no file of a PEtab problem: its YAML, its TSV tables and its SBML model.");
+    throw new UploadError("The upload has no file of a PEtab problem: its YAML, its TSV tables and its SBML or CellML model.");
   }
   const yamls = kept.filter(({ path }) => /\.ya?ml$/i.test(path)).map(({ path }) => path);
   if (yamls.length === 0) {
@@ -139,7 +139,7 @@ export function rawUrl(url) {
 
 /**
  * The files a YAML of PEtab names, its tables and its models, as it writes them: every value
- * which ends in `.tsv`, `.xml` or `.sbml`, in a list, after a key or as a `location`.
+ * which ends in `.tsv`, `.xml`, `.sbml` or `.cellml`, in a list, after a key or as a `location`.
  *
  * @param {string} yaml the text of the YAML
  * @returns {string[]} the names, each once, in their order
@@ -148,7 +148,7 @@ export function namedFiles(yaml) {
   const names = [];
   for (const line of yaml.split(/\r?\n/)) {
     const content = line.replace(/(^|\s)#.*$/, "");
-    for (const [, quoted, bare] of content.matchAll(/["']([^"']+\.(?:tsv|xml|sbml))["']|([^\s"'[\]{},]+\.(?:tsv|xml|sbml))(?=[\s,\]}]|$)/gi)) {
+    for (const [, quoted, bare] of content.matchAll(/["']([^"']+\.(?:tsv|xml|sbml|cellml))["']|([^\s"'[\]{},]+\.(?:tsv|xml|sbml|cellml))(?=[\s,\]}]|$)/gi)) {
       const name = quoted ?? bare;
       if (!names.includes(name)) names.push(name);
     }

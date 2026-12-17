@@ -21,6 +21,9 @@ const NOTICES = {
   "assets/fonts/OFL-PublicSans.txt": "src/assets/fonts/OFL-PublicSans.txt",
   "assets/fonts/OFL-JetBrainsMono.txt": "src/assets/fonts/OFL-JetBrainsMono.txt",
   "assets/brand/LICENSE-NOTE.txt": "src/assets/brand/LICENSE-NOTE.txt",
+  "assets/yaml-LICENSE.txt": "node_modules/yaml/LICENSE",
+  "assets/sbml2cellml-THIRD_PARTY.txt": "src/assets/sbml2cellml/THIRD_PARTY.txt",
+  "assets/sbml2cellml-LICENSE.txt": "src/assets/sbml2cellml/LICENSE.txt",
   "assets/THIRD_PARTY.txt": path.join(CORE, "runtime", "THIRD_PARTY.md"),
 };
 

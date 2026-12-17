@@ -18,7 +18,7 @@ import { CONVERGED, createSession, openProblem, runFit } from "../src/core/fitco
 import { measurementGroups, noiseGroups, noiseParameters } from "../src/core/noise.js";
 import { defaultSettings, fitRequest } from "../src/core/settings.js";
 import EXAMPLES from "../examples/index.json";
-import { createWorker, exampleFiles, runtimeDir } from "./helpers.js";
+import { createWorker, exampleFiles, loadConverter, runtimeDir } from "./helpers.js";
 
 const runtime = runtimeDir();
 
@@ -27,7 +27,7 @@ it("counts a run as converged at the statuses of FIT_CONVERGED of the host", () 
 });
 
 /** The host of sbmlsim-core, as the worker of the page gives it to `core/fitcore.js`. */
-const core = { createCompiler, createPool, createRuntime, openPetab };
+const core = { createCompiler, createPool, createRuntime, openPetab, loadConverter };
 
 describe("the fit of the dashboard", () => {
   let wasm;
@@ -63,6 +63,24 @@ describe("the fit of the dashboard", () => {
     expect(summary.parameters.length).toBe(9);
     expect(summary.tables.measurements.rows.length).toBe(48);
     expect(summary.defaults.maxIterations).toBe(100);
+  });
+
+  it("reproduces the SBML predictions and likelihood from the standalone CellML problem", async () => {
+    const original = await open("Boehm_JProteomeRes2014");
+    const files = exampleFiles("Boehm_JProteomeRes2014_CellML");
+    const source = { ...files };
+    const { problem, summary } = await open("Boehm_JProteomeRes2014_CellML", files);
+    expect(files).toEqual(source);
+    expect(files["model.xml"]).toBeUndefined();
+    expect(summary.conversions).toMatchObject([{ path: "model.cellml", warnings: [] }]);
+    expect(summary.parameters).toEqual(original.summary.parameters);
+    const expected = await original.problem.evaluate();
+    const actual = await problem.evaluate();
+    expect(actual.llh).toBeCloseTo(expected.llh, 5);
+    expect(actual.simulated).toHaveLength(48);
+    actual.simulated.forEach((value, k) => expect(value).toBeCloseTo(expected.simulated[k], 5));
+    const fit = await runFit({ problem, options: { starts: 2, seed: 1 } });
+    expect(fit.best.objective).toBeCloseTo(138.222, 2);
   });
 
   // the log-likelihood of an example at its nominal values is its reference of the kind
@@ -236,13 +254,13 @@ describe("the fit of the dashboard", () => {
     }
   });
 
-  describe("the analyses of a session", () => {
+  describe.each(["Boehm_JProteomeRes2014", "Boehm_JProteomeRes2014_CellML"])("the analyses of %s", (id) => {
     let session;
     let x;
 
     beforeAll(async () => {
       session = createSession({ core, wasm, createWorker });
-      const { summary } = await session.open({ files: exampleFiles("Boehm_JProteomeRes2014"), yaml: "problem.yaml", workers: 2 });
+      const { summary } = await session.open({ files: exampleFiles(id), yaml: "problem.yaml", workers: 2 });
       x = summary.parameters.map(({ nominal }) => nominal);
     });
 

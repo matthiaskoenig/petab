@@ -10,6 +10,16 @@
     "license": "BSD-3-Clause"
   },
   {
+    "id": "Boehm_JProteomeRes2014_CellML",
+    "title": "Boehm 2014, STAT5 dimerization (CellML)",
+    "citation": "Boehm et al., J. Proteome Res. 13 (2014) 5685",
+    "note": "The same measurements and parameters as the SBML example, with the model stored in CellML 2.0.",
+    "measurements": 48,
+    "yaml": "problem.yaml",
+    "reference": { "kind": "optimum", "llh": -138.2 },
+    "license": "BSD-3-Clause"
+  },
+  {
     "id": "Perelson_Science1996",
     "title": "Perelson 1996, HIV decay",
     "citation": "Perelson et al., Science 271 (1996) 1582",

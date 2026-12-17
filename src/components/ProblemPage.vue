@@ -182,6 +182,11 @@ const mark = (text) => highlight(text, words.value);
  * collection its outcome in the tests and its files. */
 const notes = computed(() => {
   const rows = [];
+  const conversions = summary.value.conversions ?? [];
+  if (conversions.length) {
+    const warnings = conversions.flatMap(({ path, warnings }) => warnings.map((text) => `${path}: ${text}`));
+    if (warnings.length) rows.push(["Warnings", warnings.join(" ")]);
+  }
   const reference = problem.value.reference;
   if (reference) {
     const what = reference.kind === "optimum" ? "best known log-likelihood" : `log-likelihood${reference.by ? ` of ${reference.by}` : ""} at the nominal values`;
@@ -248,6 +253,14 @@ const notes = computed(() => {
             <li v-for="[label, value] in modelSize" :key="label"><b>{{ value.toLocaleString("en") }}</b> {{ label }}</li>
           </ul>
           <dl class="meta">
+            <div>
+              <dt>Format</dt>
+              <dd v-if="summary.conversions?.length">
+                CellML converted to SBML by <a href="https://github.com/matthiaskoenig/sbml2cellml" target="_blank" rel="noopener noreferrer">sbml2cellml</a>
+                <div v-for="{ path } in summary.conversions" :key="path"><code>{{ path }}</code></div>
+              </dd>
+              <dd v-else>SBML</dd>
+            </div>
             <div v-if="license">
               <dt>License</dt>
               <dd>

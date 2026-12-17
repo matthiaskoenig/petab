@@ -3,7 +3,7 @@
 
 import index from "../../examples/index.json";
 
-const loaders = import.meta.glob("../../examples/*/*.{yaml,yml,tsv,xml}", { query: "?raw", import: "default" });
+const loaders = import.meta.glob("../../examples/*/*.{yaml,yml,tsv,xml,sbml,cellml}", { query: "?raw", import: "default" });
 /** The READMEs and licenses of the examples, which the page shows and the engine never reads. */
 const documents = import.meta.glob(["../../examples/*/README.md", "../../examples/*/LICENSE", "../../examples/*/LICENSE.md"], {
   query: "?raw",
