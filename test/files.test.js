@@ -58,6 +58,20 @@ describe("unzip", () => {
 });
 
 describe("readUpload", () => {
+  it("keeps CellML models from files, folders, archives and YAML links", async () => {
+    const path = "models/STAT5.CELLML";
+    const yaml = `model_files:\n  stat5: {location: '${path}', language: cellml}`;
+    expect(namedFiles(yaml)).toEqual([path]);
+    const entries = await readUpload([
+      new File([yaml], "problem.yaml"),
+      { file: new File(["<model/>"], "STAT5.CELLML"), path },
+    ]);
+    const { files } = problemFiles(entries);
+    expect(files[path]).toBe("<model/>");
+    const zip = zipSync({ "test/problem.yaml": strToU8(yaml), [`test/${path}`]: strToU8("<model/>") });
+    expect(problemFiles(unzip(zip)).files).toEqual(files);
+  });
+
   it("reads chosen files, dropped files with their paths and zips, and leaves out the rest", async () => {
     const zip = zipSync({ "inner/problem.yaml": strToU8("format_version: 2.0.0\n") });
     const entries = await readUpload([

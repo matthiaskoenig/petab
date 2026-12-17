@@ -13,10 +13,17 @@ import compilerWasm from "sbmlsim-core/runtime/compiler.wasm?url";
 import engineWasm from "sbmlsim-core/runtime/engine.wasm?url";
 import mathlibWasm from "sbmlsim-core/runtime/mathlib.wasm?url";
 
+import converterWasm from "../assets/sbml2cellml/sbml2cellml.wasm?url";
 import { createSession } from "../core/fitcore.js";
 
-/** The host of sbmlsim-core which `core/fitcore.js` runs. */
-const core = { createCompiler, createPool, createRuntime, openPetab };
+/** Only a CellML problem needs the converter. A failed load can be retried. */
+let converter;
+async function loadConverter() {
+  converter ??= await WebAssembly.compile(await bytes(new URL(converterWasm, self.location.href)));
+  return converter;
+}
+
+const core = { createCompiler, createPool, createRuntime, openPetab, loadConverter };
 
 /** The WebAssembly modules of the engine, by their names in `core/fitcore.js`. */
 const WASM = { engine: engineWasm, mathlib: mathlibWasm, compiler: compilerWasm };

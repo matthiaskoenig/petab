@@ -4,6 +4,8 @@
 // functions of the npm package sbmlsim-core it calls (`createCompiler`, `createPool`,
 // `createRuntime` and `openPetab`), and the workers of the pool as `createWorker`.
 
+import { prepareModels } from "./cellml.js";
+
 /** The statuses of a run which reached a tolerance of its own, not a stop from outside: `FIT_CONVERGED` of the host. */
 export const CONVERGED = new Set([
   "SolverConverged",
@@ -44,7 +46,7 @@ export function summaryOf(problem) {
  *
  * @param {object} options
  * @param {object} options.core the functions of sbmlsim-core: `createCompiler`, `createPool`,
- *   `createRuntime` and `openPetab`
+ *   `createRuntime`, `openPetab` and the lazy `loadConverter` for CellML
  * @param {{engine: BufferSource, mathlib: BufferSource, compiler: BufferSource}} options.wasm
  * @param {Record<string, string>} options.files the files of the problem by their names
  * @param {string} [options.yaml] the name of its YAML
@@ -55,6 +57,7 @@ export function summaryOf(problem) {
  *   close: () => Promise<void>}>}
  */
 export async function openProblem({ core, wasm, files, yaml, workers, createWorker, options = {} }) {
+  const prepared = await prepareModels(files, yaml, core.loadConverter);
   const compiler = await core.createCompiler({ compiler: wasm.compiler });
   let pool = null;
   let runtime = null;
@@ -76,14 +79,14 @@ export async function openProblem({ core, wasm, files, yaml, workers, createWork
   }
   let problem;
   try {
-    problem = await core.openPetab({ compiler, ...(pool ? { pool } : { runtime }), files, yaml, options });
+    problem = await core.openPetab({ compiler, ...(pool ? { pool } : { runtime }), files: prepared.files, yaml, options });
   } catch (error) {
     if (pool) await pool.close();
     throw error;
   }
   return {
     problem,
-    summary: summaryOf(problem),
+    summary: { ...summaryOf(problem), conversions: prepared.conversions },
     workers: pool ? pool.size : 1,
     fallback,
     async close() {
@@ -168,7 +171,7 @@ function profilePoint({ parameter, upwards, value, objective, converged, scansDo
  *
  * @param {object} options
  * @param {object} options.core the functions of sbmlsim-core: `createCompiler`, `createPool`,
- *   `createRuntime` and `openPetab`
+ *   `createRuntime`, `openPetab` and the lazy `loadConverter` for CellML
  * @param {{engine: BufferSource, mathlib: BufferSource, compiler: BufferSource}} options.wasm
  * @param {() => Worker} options.createWorker how a worker of the pool is made
  */

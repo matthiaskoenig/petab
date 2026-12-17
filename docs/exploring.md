@@ -4,7 +4,7 @@ An open problem is one page: its title with the search and **Fit** on one row, i
 
 ## The overview
 
-The overview is the README of the problem (or the description of the benchmark collection), its reference and license, where its files come from, and its counts: the observables, experiments, conditions and measurements, the estimated and the fixed parameters, and the species, reactions, compartments, parameters and events of its models, read from their SBML.
+The overview is the README of the problem (or the description of the benchmark collection), its reference and license, where its files come from, and its counts: the observables, experiments, conditions and measurements, the estimated and the fixed parameters, and the species, reactions, compartments, parameters and events of its models, read from their SBML. For [CellML models](opening.md#model-formats), the counts and model identifiers come from the converted SBML. The YAML shown in the overview keeps the original CellML declaration.
 
 ## The tables
 

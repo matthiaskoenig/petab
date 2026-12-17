@@ -4,11 +4,13 @@
 
 The dashboard opens a [PEtab](https://petab.readthedocs.io/en/latest/) v2 problem in the page, links its tables to each other, fits it and analyses the identifiability and the sensitivity of its parameters. Everything runs in your browser: your own problem never leaves your machine.
 
+The dashboard supports [**SBML and CellML models**](opening.md#model-formats). It opens SBML directly and converts CellML to SBML with [sbml2cellml](https://github.com/matthiaskoenig/sbml2cellml) in the browser before running the same PEtab workflow.
+
 It runs on the engine of [sbmlsim-core](https://github.com/matthiaskoenig/sbmlsim-core), compiled to WebAssembly: the models are compiled in the page and simulated on a pool of workers.
 
 ## What it does
 
-- **[Open a problem](opening.md)**: your own, as files, a folder, a zip or a link; one of four [examples](examples.md); or a problem of the [PEtab benchmark collection](benchmark.md).
+- **[Open a problem](opening.md)**: your own, as files, a folder, a zip or a link; one of five [examples](examples.md); or a problem of the [PEtab benchmark collection](benchmark.md).
 - **[Explore it](exploring.md)**: its README and its counts, and its tables with every id linked to where it is defined and used, under one search.
 - **[Fit it](fitting.md)** from several starts at once, and read the results: the best parameters, every run, and the plots of the fit report.
 - **[Analyse it](analyses.md)**: the Fisher information and the profile likelihood of its parameters, and their global sensitivity.

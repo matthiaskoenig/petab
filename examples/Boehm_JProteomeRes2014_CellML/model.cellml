@@ -1,0 +1,445 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.cellml.org/cellml/2.0#" name="Boehm_JProteomeRes2014">
+  <units name="time">
+    <unit units="second" multiplier="60"/>
+  </units>
+  <units name="mole_per_litre">
+    <unit units="mole"/>
+    <unit units="litre" exponent="-1"/>
+  </units>
+  <units name="mole_per_time">
+    <unit units="mole"/>
+    <unit units="time" exponent="-1"/>
+  </units>
+  <units name="area">
+    <unit units="metre" exponent="2"/>
+  </units>
+  <component name="sbml">
+    <variable name="time" units="dimensionless"/>
+    <variable name="cyt" units="dimensionless" initial_value="1.4"/>
+    <variable name="nuc" units="dimensionless" initial_value="0.45"/>
+    <variable name="Epo_degradation_BaF3" units="dimensionless"/>
+    <variable name="k_exp_hetero" units="dimensionless"/>
+    <variable name="k_exp_homo" units="dimensionless"/>
+    <variable name="k_imp_hetero" units="dimensionless"/>
+    <variable name="k_imp_homo" units="dimensionless"/>
+    <variable name="k_phos" units="dimensionless"/>
+    <variable name="ratio" units="dimensionless" initial_value="0.693"/>
+    <variable name="specC17" units="dimensionless" initial_value="0.107"/>
+    <variable name="BaF3_Epo" units="dimensionless"/>
+    <variable name="log10_Epo_degradation_BaF3" units="dimensionless" initial_value="-1.5689175884"/>
+    <variable name="log10_k_exp_hetero" units="dimensionless" initial_value="-4.9997048936"/>
+    <variable name="log10_k_exp_homo" units="dimensionless" initial_value="-2.20969878170002"/>
+    <variable name="log10_k_imp_hetero" units="dimensionless" initial_value="-1.78600654750001"/>
+    <variable name="log10_k_imp_homo" units="dimensionless" initial_value="4.9901140088"/>
+    <variable name="log10_k_phos" units="dimensionless" initial_value="4.1977354885"/>
+    <variable name="STAT5A" units="dimensionless" initial_value="143.86679999999998"/>
+    <variable name="STAT5B" units="dimensionless" initial_value="63.73320000000001"/>
+    <variable name="pApB" units="dimensionless" initial_value="0"/>
+    <variable name="pApA" units="dimensionless" initial_value="0"/>
+    <variable name="pBpB" units="dimensionless" initial_value="0"/>
+    <variable name="nucpApA" units="dimensionless" initial_value="0"/>
+    <variable name="nucpApB" units="dimensionless" initial_value="0"/>
+    <variable name="nucpBpB" units="dimensionless" initial_value="0"/>
+    <variable name="v1_v_0" units="dimensionless"/>
+    <variable name="v2_v_1" units="dimensionless"/>
+    <variable name="v3_v_2" units="dimensionless"/>
+    <variable name="v4_v_3" units="dimensionless"/>
+    <variable name="v5_v_4" units="dimensionless"/>
+    <variable name="v6_v_5" units="dimensionless"/>
+    <variable name="v7_v_6" units="dimensionless"/>
+    <variable name="v8_v_7" units="dimensionless"/>
+    <variable name="v9_v_8" units="dimensionless"/>
+    <math xmlns="http://www.w3.org/1998/Math/MathML" xmlns:cellml="http://www.cellml.org/cellml/2.0#">
+      <apply>
+        <eq/>
+        <ci>BaF3_Epo</ci>
+        <apply>
+          <times/>
+          <cn type="e-notation" cellml:units="dimensionless">1.25<sep/>-7</cn>
+          <apply>
+            <exp/>
+            <apply>
+              <times/>
+              <cn cellml:units="dimensionless">-1</cn>
+              <ci>Epo_degradation_BaF3</ci>
+              <ci>time</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>Epo_degradation_BaF3</ci>
+        <apply>
+          <power/>
+          <cn cellml:units="dimensionless">10</cn>
+          <ci>log10_Epo_degradation_BaF3</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>k_exp_hetero</ci>
+        <apply>
+          <power/>
+          <cn cellml:units="dimensionless">10</cn>
+          <ci>log10_k_exp_hetero</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>k_exp_homo</ci>
+        <apply>
+          <power/>
+          <cn cellml:units="dimensionless">10</cn>
+          <ci>log10_k_exp_homo</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>k_imp_hetero</ci>
+        <apply>
+          <power/>
+          <cn cellml:units="dimensionless">10</cn>
+          <ci>log10_k_imp_hetero</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>k_imp_homo</ci>
+        <apply>
+          <power/>
+          <cn cellml:units="dimensionless">10</cn>
+          <ci>log10_k_imp_homo</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>k_phos</ci>
+        <apply>
+          <power/>
+          <cn cellml:units="dimensionless">10</cn>
+          <ci>log10_k_phos</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <apply>
+          <diff/>
+          <bvar>
+            <ci>time</ci>
+          </bvar>
+          <ci>STAT5A</ci>
+        </apply>
+        <apply>
+          <times/>
+          <apply>
+            <divide/>
+            <cn cellml:units="dimensionless">1</cn>
+            <ci>cyt</ci>
+          </apply>
+          <apply>
+            <plus/>
+            <apply>
+              <minus/>
+              <apply>
+                <minus/>
+                <apply>
+                  <times/>
+                  <cn cellml:units="dimensionless">2</cn>
+                  <ci>v1_v_0</ci>
+                </apply>
+              </apply>
+              <ci>v2_v_1</ci>
+            </apply>
+            <apply>
+              <times/>
+              <cn cellml:units="dimensionless">2</cn>
+              <ci>v7_v_6</ci>
+            </apply>
+            <ci>v8_v_7</ci>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <apply>
+          <diff/>
+          <bvar>
+            <ci>time</ci>
+          </bvar>
+          <ci>pApA</ci>
+        </apply>
+        <apply>
+          <times/>
+          <apply>
+            <divide/>
+            <cn cellml:units="dimensionless">1</cn>
+            <ci>cyt</ci>
+          </apply>
+          <apply>
+            <minus/>
+            <ci>v1_v_0</ci>
+            <ci>v4_v_3</ci>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <apply>
+          <diff/>
+          <bvar>
+            <ci>time</ci>
+          </bvar>
+          <ci>STAT5B</ci>
+        </apply>
+        <apply>
+          <times/>
+          <apply>
+            <divide/>
+            <cn cellml:units="dimensionless">1</cn>
+            <ci>cyt</ci>
+          </apply>
+          <apply>
+            <plus/>
+            <apply>
+              <minus/>
+              <apply>
+                <minus/>
+                <ci>v2_v_1</ci>
+              </apply>
+              <apply>
+                <times/>
+                <cn cellml:units="dimensionless">2</cn>
+                <ci>v3_v_2</ci>
+              </apply>
+            </apply>
+            <ci>v8_v_7</ci>
+            <apply>
+              <times/>
+              <cn cellml:units="dimensionless">2</cn>
+              <ci>v9_v_8</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <apply>
+          <diff/>
+          <bvar>
+            <ci>time</ci>
+          </bvar>
+          <ci>pApB</ci>
+        </apply>
+        <apply>
+          <times/>
+          <apply>
+            <divide/>
+            <cn cellml:units="dimensionless">1</cn>
+            <ci>cyt</ci>
+          </apply>
+          <apply>
+            <minus/>
+            <ci>v2_v_1</ci>
+            <ci>v5_v_4</ci>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <apply>
+          <diff/>
+          <bvar>
+            <ci>time</ci>
+          </bvar>
+          <ci>pBpB</ci>
+        </apply>
+        <apply>
+          <times/>
+          <apply>
+            <divide/>
+            <cn cellml:units="dimensionless">1</cn>
+            <ci>cyt</ci>
+          </apply>
+          <apply>
+            <minus/>
+            <ci>v3_v_2</ci>
+            <ci>v6_v_5</ci>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <apply>
+          <diff/>
+          <bvar>
+            <ci>time</ci>
+          </bvar>
+          <ci>nucpApA</ci>
+        </apply>
+        <apply>
+          <times/>
+          <apply>
+            <divide/>
+            <cn cellml:units="dimensionless">1</cn>
+            <ci>nuc</ci>
+          </apply>
+          <apply>
+            <minus/>
+            <ci>v4_v_3</ci>
+            <ci>v7_v_6</ci>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <apply>
+          <diff/>
+          <bvar>
+            <ci>time</ci>
+          </bvar>
+          <ci>nucpApB</ci>
+        </apply>
+        <apply>
+          <times/>
+          <apply>
+            <divide/>
+            <cn cellml:units="dimensionless">1</cn>
+            <ci>nuc</ci>
+          </apply>
+          <apply>
+            <minus/>
+            <ci>v5_v_4</ci>
+            <ci>v8_v_7</ci>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <apply>
+          <diff/>
+          <bvar>
+            <ci>time</ci>
+          </bvar>
+          <ci>nucpBpB</ci>
+        </apply>
+        <apply>
+          <times/>
+          <apply>
+            <divide/>
+            <cn cellml:units="dimensionless">1</cn>
+            <ci>nuc</ci>
+          </apply>
+          <apply>
+            <minus/>
+            <ci>v6_v_5</ci>
+            <ci>v9_v_8</ci>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>v1_v_0</ci>
+        <apply>
+          <times/>
+          <ci>cyt</ci>
+          <ci>BaF3_Epo</ci>
+          <apply>
+            <power/>
+            <ci>STAT5A</ci>
+            <cn cellml:units="dimensionless">2</cn>
+          </apply>
+          <ci>k_phos</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>v2_v_1</ci>
+        <apply>
+          <times/>
+          <ci>cyt</ci>
+          <ci>BaF3_Epo</ci>
+          <ci>STAT5A</ci>
+          <ci>STAT5B</ci>
+          <ci>k_phos</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>v3_v_2</ci>
+        <apply>
+          <times/>
+          <ci>cyt</ci>
+          <ci>BaF3_Epo</ci>
+          <apply>
+            <power/>
+            <ci>STAT5B</ci>
+            <cn cellml:units="dimensionless">2</cn>
+          </apply>
+          <ci>k_phos</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>v4_v_3</ci>
+        <apply>
+          <times/>
+          <ci>cyt</ci>
+          <ci>k_imp_homo</ci>
+          <ci>pApA</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>v5_v_4</ci>
+        <apply>
+          <times/>
+          <ci>cyt</ci>
+          <ci>k_imp_hetero</ci>
+          <ci>pApB</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>v6_v_5</ci>
+        <apply>
+          <times/>
+          <ci>cyt</ci>
+          <ci>k_imp_homo</ci>
+          <ci>pBpB</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>v7_v_6</ci>
+        <apply>
+          <times/>
+          <ci>nuc</ci>
+          <ci>k_exp_homo</ci>
+          <ci>nucpApA</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>v8_v_7</ci>
+        <apply>
+          <times/>
+          <ci>nuc</ci>
+          <ci>k_exp_hetero</ci>
+          <ci>nucpApB</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>v9_v_8</ci>
+        <apply>
+          <times/>
+          <ci>nuc</ci>
+          <ci>k_exp_homo</ci>
+          <ci>nucpBpB</ci>
+        </apply>
+      </apply>
+    </math>
+  </component>
+</model>

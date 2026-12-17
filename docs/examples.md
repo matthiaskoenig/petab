@@ -1,12 +1,18 @@
 # Examples
 
-Four problems ship with the page, so they open without a download. Their files, READMEs and licenses are in [`examples/`](https://github.com/matthiaskoenig/petab/tree/main/examples) of the repository.
+Five problems ship with the page, so they open without a download. Their files, READMEs and licenses are in [`examples/`](https://github.com/matthiaskoenig/petab/tree/main/examples) of the repository.
 
 ## Boehm 2014, STAT5 dimerization
 
 `?example=Boehm_JProteomeRes2014` · Boehm et al., J. Proteome Res. 13 (2014) 5685 · BSD-3-Clause
 
 A problem of the PEtab benchmark collection: three observables which are formulas over several species, 48 measurements, and a published optimum (log-likelihood -138.2) which a fit reaches.
+
+## Boehm 2014, STAT5 dimerization (CellML)
+
+[`?example=Boehm_JProteomeRes2014_CellML`](https://petab.de/?example=Boehm_JProteomeRes2014_CellML) · Boehm et al., J. Proteome Res. 13 (2014) 5685 · BSD-3-Clause
+
+Compare this problem with the [original SBML example](https://petab.de/?example=Boehm_JProteomeRes2014). The CellML problem stores `model.cellml` and uses the same parameter, observable and measurement tables. The conversion uses dimensionless variables because some units are missing from the original SBML. Both problems give a log-likelihood of -138.222 at the nominal parameters.
 
 ## Perelson 1996, HIV decay
 

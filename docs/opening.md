@@ -1,12 +1,32 @@
 # Opening a problem
 
-The first page opens a problem. A problem which is open stays open while you choose another: **Open another** in the header comes back to this page, and **Back to** returns to the open one.
+Select the **PEtab** logo in the header to return to the page where you can open a problem.
 
 ## Your problem
 
-Drop the files of a PEtab v2 problem on the page, or choose them with **Files or zip** or **Folder**: its YAML, its TSV tables, its SBML models and its README. A folder keeps the paths of its files; a zip is unpacked in the page. The files are read in the browser and never uploaded.
+Drop a PEtab v2 problem on the page or choose **Files or zip** or **Folder**. Include the YAML, TSV tables, SBML or CellML models and optional README. Folders and zip files preserve relative paths. The browser reads the files locally and never uploads them.
 
-Where an upload holds several YAML files, the one named `problem.yaml` is opened. A problem of PEtab v1 is refused; `petab.v2.petab1to2` of the Python package `petab` converts it.
+If the upload contains several YAML files, the dashboard opens `problem.yaml`. Convert PEtab v1 problems to v2 first with `petab.v2.petab1to2` from the Python package `petab`.
+
+## Model formats
+
+| Model | File | `language` in `model_files` |
+| --- | --- | --- |
+| SBML | `.xml` or `.sbml` | `sbml` |
+| CellML 1.0, 1.1 or 2.0 | `.cellml` or `.xml` | `cellml` |
+
+For example, the [CellML version of Boehm](https://petab.de/?example=Boehm_JProteomeRes2014_CellML) declares its model in `problem.yaml` like this.
+
+```yaml
+model_files:
+  model:
+    location: model.cellml
+    language: cellml
+```
+
+The dashboard reads SBML directly. For CellML it runs [sbml2cellml](https://github.com/matthiaskoenig/sbml2cellml) in the browser and passes the resulting SBML and the original tables to the same PEtab engine. You can explore the tables, fit parameters, view the report and run identifiability and sensitivity analyses. The overview shows the original YAML and counts the elements in the converted SBML.
+
+Use a self-contained CellML file. The browser converter cannot resolve external imports. Make sure the identifiers in the PEtab tables match the converted SBML identifiers. CellML variables become SBML parameters, and variables with the same name in different components may be renamed. See the [conversion limitations](https://matthiaskoenig.github.io/sbml2cellml/conversion-issues/).
 
 ## From a link
 
@@ -16,7 +36,7 @@ The host has to permit reads from another site (CORS), which GitHub does and not
 
 ## An example or a benchmark problem
 
-Below come the four [examples](examples.md) of the dashboard, which ship with the page, and the problems of the [PEtab benchmark collection](benchmark.md), which are downloaded when opened.
+Below come the five [examples](examples.md) of the dashboard, which ship with the page, and the problems of the [PEtab benchmark collection](benchmark.md), which are downloaded when opened.
 
 ## Links to a problem
 

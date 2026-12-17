@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
+import { PETAB_FILE } from "../src/core/files.js";
 
 const require = createRequire(import.meta.url);
 
@@ -59,7 +60,7 @@ export function exampleFiles(id) {
   const dir = path.join(EXAMPLES, id);
   return Object.fromEntries(
     readdirSync(dir)
-      .filter((name) => /\.(ya?ml|tsv|xml)$/.test(name))
+      .filter((name) => PETAB_FILE.test(name))
       .map((name) => [name, readFileSync(path.join(dir, name), "utf8")]),
   );
 }
@@ -71,6 +72,11 @@ export function runtimeDir() {
   const missing = ["engine.wasm", "mathlib.wasm", "compiler.wasm", "plot.wasm"].filter((name) => !existsSync(path.join(dir, name)));
   if (missing.length > 0) throw new Error(`${dir} has no ${missing.join(", ")}: run 'npm ci'`);
   return dir;
+}
+
+/** The same converter the browser fetches for CellML problems. */
+export function loadConverter() {
+  return WebAssembly.compile(readFileSync(path.join(APP, "src/assets/sbml2cellml/sbml2cellml.wasm")));
 }
 
 /** A worker of the pool of sbmlsim-core, the worker of its npm package in a thread of Node. */

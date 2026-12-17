@@ -155,7 +155,9 @@ export function createStore({ engine, cores = 4, fetch: download = (...args) => 
     try {
       const answer = await engine.open({ files, yaml, workers, options }, { onStage: (text) => (state.stage = text) });
       const { summary } = answer;
-      const entities = entitiesOf(files, yaml, summary.tables);
+      const models = { ...files };
+      for (const { path, sbml } of summary.conversions ?? []) models[path] = sbml;
+      const entities = entitiesOf(models, yaml, summary.tables);
       state.problem = {
         title,
         source,

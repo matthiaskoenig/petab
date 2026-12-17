@@ -1,5 +1,6 @@
 // The end-to-end check of the dashboard in a real browser: the built app (`npm run build`) served
-// from a sub-path, driven in headless Chrome over the DevTools protocol. It opens Boehm on its
+// from a sub-path, driven in headless Chrome over the DevTools protocol. It fits the CellML version of Boehm,
+// checks its report and opens the SBML version on its
 // page of the overview and the tables, filters them by a search and clears it, fits it from two
 // starts, which leads on to its results and the analyses of its best fit, checks that the results show the eight plots of the fit report in their
 // groups and its noise parameters marked with a row per error group, expands a plot to the full
@@ -259,11 +260,35 @@ async function main() {
     const click = (selector) => evaluate(`(() => { const e = ${selector}; if (!e) throw new Error("nothing to click: ${selector.replaceAll('"', "'")}"); e.click(); return true; })()`);
     const button = (text, within = "document") => `[...${within}.querySelectorAll("button")].find((b) => b.textContent.trim() === ${JSON.stringify(text)})`;
 
+    async function fitFromTwoStarts() {
+      await click(`[...document.querySelectorAll("[role=tab]")].find((t) => t.textContent.includes("Fit"))`);
+      await until(`document.querySelector("input[name=starts]")`, "the settings");
+      await evaluate(`(() => { const input = document.querySelector("input[name=starts]"); input.value = "2"; input.dispatchEvent(new Event("input")); document.querySelector("form").requestSubmit(); return true; })()`);
+      await until(`${button("See the results")}`, "the fit");
+    }
+
     await page.send("Page.navigate", { url: `${origin}${BASE}` });
     await until(`document.querySelector("[data-example=Boehm_JProteomeRes2014]")`, "the examples");
     step("the app loads under a sub-path");
     await until(DOCUMENTED, "the links to the documentation");
     step("the header, the page which opens a problem and the footer link the documentation");
+
+    await until(`document.querySelector(".intro").textContent.includes("SBML or CellML") && document.querySelector("input[name=files]").accept.includes(".cellml")`, "model formats");
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await click(`document.querySelector("[data-example=Boehm_JProteomeRes2014_CellML]")`);
+    await until(
+      `document.querySelector(".meta")?.textContent.includes("CellML converted to SBML") && document.querySelector(".yaml pre").textContent.includes("language: cellml")
+        && document.querySelectorAll(".explorer tbody tr").length === 48 && document.querySelector(".sizes").textContent.match(/[1-9]\\d+ parameters/)
+        && document.documentElement.scrollWidth <= 390`,
+      "Boehm with its original CellML YAML and the converted model on a narrow screen",
+    );
+    await page.send("Emulation.clearDeviceMetricsOverride");
+    await fitFromTwoStarts();
+    await click(button("See the results"));
+    await until(`document.querySelectorAll(".plot svg.sbmlsim-figure").length === 8`, "the fit report of the CellML example");
+    await click(`document.querySelector("header.top a.brand")`);
+    await until(`document.querySelector("[data-example=Boehm_JProteomeRes2014]")`, "the SBML example");
+    step("the CellML model of Boehm converts, fits all 48 measurements and shows its report");
 
     await click(`document.querySelector("[data-example=Boehm_JProteomeRes2014]")`);
     await until(`[...document.querySelectorAll("[role=tab]")].find((t) => t.textContent.includes("Fit") && !t.disabled)`, "the problem to open");
@@ -276,10 +301,7 @@ async function main() {
     step("Boehm opens on its overview and tables, which one search filters");
     await until(FOOTER_PINNED, "the footer pinned to the bottom of the window");
     step("the footer is pinned to the bottom of the window");
-    await click(`[...document.querySelectorAll("[role=tab]")].find((t) => t.textContent.includes("Fit"))`);
-    await until(`document.querySelector("input[name=starts]")`, "the settings");
-    await evaluate(`(() => { const input = document.querySelector("input[name=starts]"); input.value = "2"; input.dispatchEvent(new Event("input")); document.querySelector("form").requestSubmit(); return true; })()`);
-    await until(`${button("See the results")}`, "the fit");
+    await fitFromTwoStarts();
     step("Boehm opens and fits from two starts");
     // a finished fit leads on to its results and to the analyses of its best fit
     const nexts = await evaluate(`[...document.querySelectorAll(".result-link button")].map((b) => b.textContent.trim())`);
@@ -441,10 +463,7 @@ async function main() {
     await until(`[...document.querySelectorAll(".table-tab")].find((t) => t.textContent.startsWith("Parameters"))`, "the tables of the error model");
     await click(`[...document.querySelectorAll(".table-tab")].find((t) => t.textContent.startsWith("Parameters"))`);
     await until(`[...document.querySelectorAll(".cell-detail")].map((d) => d.textContent).join("|") === "log · Cveplasma_mid|log · Cveplasma_mid1oh"`, "the noise parameters of the error model with their kind and group");
-    await click(`[...document.querySelectorAll("[role=tab]")].find((t) => t.textContent.trim() === "Fit")`);
-    await until(`document.querySelector("input[name=starts]")`, "the settings");
-    await evaluate(`(() => { const input = document.querySelector("input[name=starts]"); input.value = "2"; input.dispatchEvent(new Event("input")); document.querySelector("form").requestSubmit(); return true; })()`);
-    await until(`${button("See the results")}`, "the fit of the error model");
+    await fitFromTwoStarts();
     await click(`[...document.querySelectorAll("button")].find((b) => b.textContent.includes("See the results"))`);
     await until(
       `document.querySelector("[data-plot=noise-residuals] svg.sbmlsim-figure") && [...document.querySelectorAll(".results section.card")].find((c) => c.querySelector("h2")?.textContent === "Noise")?.querySelectorAll("tbody tr").length === 2`,

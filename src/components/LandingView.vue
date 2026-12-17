@@ -146,8 +146,8 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
       <div>
         <h1>Explore and fit a PEtab problem</h1>
         <p>
-          Open a problem of <a :href="PETAB_URL" target="_blank" rel="noopener">PEtab</a> v2, browse its tables, fit it and
-          analyse its parameters. Everything runs in your browser.
+          Open a <a :href="PETAB_URL" target="_blank" rel="noopener">PEtab</a> v2 problem with an <strong>SBML</strong> or <strong>CellML</strong> model.
+          Explore its tables, fit the model and analyse its parameters in your browser.
           <a :href="DOCUMENTATION_URL" target="_blank" rel="noopener">How it works</a>
         </p>
       </div>
@@ -173,8 +173,8 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
           <button class="button primary" type="button" :disabled="busy" @click="filesInput.click()"><Icon name="file" />Files or zip</button>
           <button class="button" type="button" :disabled="busy" @click="folderInput.click()"><Icon name="folder" />Folder</button>
         </div>
-        <p class="hint">It stays in your browser. Nothing is uploaded.</p>
-        <input ref="filesInput" class="sr-only" type="file" name="files" multiple accept=".yaml,.yml,.tsv,.xml,.sbml,.zip,.md" tabindex="-1"
+        <p class="hint">CellML models are converted to SBML in your browser. Nothing is uploaded.</p>
+        <input ref="filesInput" class="sr-only" type="file" name="files" multiple accept=".yaml,.yml,.tsv,.xml,.sbml,.cellml,.zip,.md" tabindex="-1"
           aria-label="Files or zip of a PEtab problem" @change="choose" />
         <input ref="folderInput" class="sr-only" type="file" name="folder" webkitdirectory tabindex="-1" aria-label="Folder of a PEtab problem"
           @change="choose" />
@@ -196,7 +196,7 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
 
         <div>
           <h3 id="examples-title">Or an example</h3>
-          <p class="hint">They ship with the page.</p>
+          <p class="hint">All examples use SBML unless marked CellML.</p>
           <ul class="examples" aria-labelledby="examples-title">
             <li v-for="example in EXAMPLES" :key="example.id">
               <a class="example" :class="{ current: state.problem?.example?.id === example.id }" :href="`?example=${example.id}`"
