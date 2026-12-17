@@ -30,7 +30,7 @@ The dashboard reads SBML directly. For CellML it runs [sbml2cellml](https://gith
 
 Use a self-contained CellML file. The browser converter cannot resolve external imports. Make sure the identifiers in the PEtab tables match the converted SBML identifiers. CellML variables become SBML parameters, and variables with the same name in different components may be renamed. See the [conversion limitations](https://matthiaskoenig.github.io/sbml2cellml/conversion-issues/).
 
-Check **Format** in the problem overview to see the source model. In this example the CellML logo appears beside `model.cellml`. The converted model represents the dynamics with SBML parameters and rules, so the overview reports 34 parameters and zero reactions.
+Check **Format** in the problem overview to see the source model. In this example the CellML logo follows `model.cellml`. The converted model represents the dynamics with SBML parameters and rules, so the overview reports 34 parameters and zero reactions.
 
 [![Boehm overview showing the CellML model file, conversion, source and original YAML.](images/screenshots/cellml.png){ .screenshot loading="lazy" width="378" }](images/screenshots/cellml.png)
 

@@ -18,6 +18,7 @@ export default [
         __PETAB_VERSION__: "readonly",
         __PETAB_COMMIT__: "readonly",
         __SBMLSIM_CORE_VERSION__: "readonly",
+        __SBML2CELLML_VERSION__: "readonly",
       },
     },
   },

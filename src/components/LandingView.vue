@@ -203,11 +203,11 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
             <li v-for="example in EXAMPLES" :key="example.id">
               <a class="example" :class="{ current: state.problem?.example?.id === example.id }" :href="`?example=${example.id}`"
                 :title="`${example.citation}. ${example.note}`" :aria-disabled="busy" :data-example="example.id" @click="openExample($event, example.id)">
-                <ModelFormat :format="example.format" />
                 <span class="example-title">{{ example.title }}</span>
                 <span v-if="pending === `example:${example.id}`" class="spinner small" aria-label="opening"></span>
                 <span v-else-if="state.problem?.example?.id === example.id" class="example-meta open"><Icon name="check" />open</span>
                 <span v-else class="example-meta">{{ example.measurements }} measurements</span>
+                <ModelFormat :format="example.format" />
               </a>
             </li>
           </ul>
@@ -239,6 +239,7 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
       <div class="problems">
         <div class="problem-row problem-header" aria-hidden="true">
           <span>Problem</span>
+          <span class="format">Format</span>
           <span class="num">Measurements</span>
           <span class="num">Estimated</span>
           <span>Outcome</span>
@@ -248,7 +249,6 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
           <li v-for="{ entry, format, citation, status, size } in shown" :key="entry.id" class="problem-row"
             :class="{ current: state.problem?.benchmark?.id === entry.id }">
             <div class="problem-name">
-              <ModelFormat v-if="entry.files?.length" :format="format" />
               <a v-if="status.openable" :href="`?benchmark=${entry.id}`" class="title-link mono" @click="openBenchmark($event, entry.id)">
                 <template v-for="(part, q) in mark(entry.id)" :key="q"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
               </a>
@@ -259,6 +259,10 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
                 <template v-for="(part, q) in mark(entry.description)" :key="q"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
               </p>
             </div>
+            <span class="format" data-label="Format">
+              <ModelFormat v-if="entry.files?.length" :format="format" />
+              <span v-else aria-label="Format unknown">-</span>
+            </span>
             <span class="num" data-label="Measurements">{{ entry.counts ? entry.counts.measurements.toLocaleString("en") : "-" }}</span>
             <span class="num" data-label="Estimated">{{ entry.counts ? entry.counts.estimated.toLocaleString("en") : "-" }}</span>
             <span class="outcome">
@@ -446,7 +450,8 @@ h3 {
 }
 
 .example {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 46px;
   align-items: center;
   gap: 0.65rem;
   padding: 0.6rem 0;
@@ -464,8 +469,11 @@ h3 {
   pointer-events: none;
 }
 
+.example .model-format {
+  justify-self: center;
+}
+
 .example-title {
-  flex: 1;
   font-weight: 500;
   font-size: 0.9375rem;
 }
@@ -475,7 +483,6 @@ h3 {
 }
 
 .example-meta {
-  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -572,7 +579,7 @@ h3 {
 
 .problem-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 6.5rem 5rem 6.5rem 4.5rem;
+  grid-template-columns: minmax(0, 1fr) 3.5rem 6.5rem 5rem 6.5rem 4.5rem;
   gap: 1rem;
   align-items: center;
   padding: 0.6rem 0;
@@ -584,6 +591,11 @@ h3 {
   color: var(--muted);
   font-size: 0.75rem;
   font-weight: 600;
+}
+
+.format {
+  display: grid;
+  justify-items: center;
 }
 
 .problem-header .num {
@@ -705,7 +717,12 @@ h3 {
   }
 
   .problem-name {
-    grid-column: 1 / -1;
+    grid-column: 1 / -2;
+  }
+
+  .problem-row > .format {
+    justify-self: end;
+    gap: 0.2rem;
   }
 
   .problem-row > .num {
@@ -713,7 +730,7 @@ h3 {
     text-align: left;
   }
 
-  .problem-row > .num::before {
+  .problem-row > [data-label]::before {
     content: attr(data-label);
     color: var(--faint);
     font-size: 0.6875rem;

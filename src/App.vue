@@ -4,6 +4,7 @@
 // problem of the benchmark collection (`?example=<id>`, `?benchmark=<id>`), which it opens.
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from "vue";
 
+import petabLogo from "../docs/images/PEtab.png";
 import AppFooter from "./components/AppFooter.vue";
 import FitView from "./components/FitView.vue";
 import Icon from "./components/Icon.vue";
@@ -15,10 +16,6 @@ import SensitivityView from "./components/SensitivityView.vue";
 import { DOCUMENTATION_URL, PETAB_URL } from "./docs.js";
 import { Engine } from "./engine.js";
 import { createStore, linkedProblem, problemLink, VIEWS } from "./store.js";
-// the mark of sbmlsim-core, light and dark (src/assets/brand/, copies of docs/images/brand/ of
-// sbmlsim-core)
-import markDark from "./assets/brand/mark-dark.svg";
-import mark from "./assets/brand/mark.svg";
 
 const store = createStore({ engine: new Engine(), cores: navigator.hardwareConcurrency || 4, base: import.meta.env.BASE_URL });
 provide("store", store);
@@ -109,11 +106,7 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
     <header class="top" :class="{ ruled: !tabbed }">
       <div class="top-inner">
         <a class="brand" href="./" aria-label="PEtab landing page">
-          <!-- the mark of sbmlsim-core, 32 px on its grid of 16; the light drawing in the light
-               theme, the dark one in the dark -->
-          <img class="mark theme-light" :src="mark" alt="" width="32" height="32" />
-          <img class="mark theme-dark" :src="markDark" alt="" width="32" height="32" />
-          <span class="brand-name">PEtab</span>
+          <img class="petab-logo" :src="petabLogo" alt="PEtab" width="102" height="32" />
         </a>
         <!-- the open problem as context on the other views; the page of the problem has its title
              and its counts itself -->
@@ -219,33 +212,16 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
 }
 
 .brand {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
   flex: none;
-  color: inherit;
-  text-decoration: none;
 }
 
-.mark {
+.petab-logo {
   display: block;
-  flex: none;
 }
 
-/* the drawing of the other theme */
-:root[data-theme="dark"] .theme-light,
-:root:not([data-theme="dark"]) .theme-dark {
-  display: none;
+:root[data-theme="dark"] .petab-logo {
+  filter: brightness(1.5) contrast(0.85);
 }
-
-.brand-name {
-  font-weight: 650;
-  font-size: 1.125rem;
-  line-height: 1.5rem;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-
 
 .current {
   display: flex;

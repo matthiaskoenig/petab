@@ -285,10 +285,10 @@ const notes = computed(() => {
               <dt>Format</dt>
               <dd class="formats">
                 <div v-for="{ id, location, format } in modelFiles" :key="id" class="model-file">
+                  <code>{{ location }}</code>
                   <a :href="format === 'CellML' ? 'https://www.cellml.org/' : 'https://www.sbml.org/'" target="_blank" rel="noopener noreferrer">
                     <ModelFormat :format="format" />
                   </a>
-                  <code>{{ location }}</code>
                 </div>
                 <span v-if="summary.conversions?.length">
                   CellML converted to SBML by <a href="https://github.com/matthiaskoenig/sbml2cellml" target="_blank" rel="noopener noreferrer">sbml2cellml</a>

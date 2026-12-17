@@ -8,12 +8,12 @@ interface), both under the SIL Open Font License, Version 1.1, self-hosted in as
 
 Model formats
 
-The unmodified Supports SBML icon (sbml-logo-70.png) comes from the archive at
-https://sbml.org/documents/logos/ and is used under the logo policy there.
+The SB insignia is the unmodified site icon from https://sbml.org/favicon.ico.
+See https://sbml.org/documents/logos/ for the SBML logo policy.
 SBML support does not imply endorsement or a particular level of compliance.
 
 The CellML project logo comes from https://www.cellml.org/
 (https://www.cellml.org/++theme++cellml.theme/assets/images/logo-cellml.png).
 
-The PEtab logo in the documentation comes from
+The PEtab logo in the dashboard and documentation comes from
 https://github.com/PEtab-dev/PEtab/tree/main/doc/logo (CC0).
