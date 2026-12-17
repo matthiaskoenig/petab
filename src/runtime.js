@@ -1,4 +1,4 @@
-// The runtime of the page: the host of sbmlsim-core (`sbmlsim.js`, the modules of its npm
+// The runtime of the page: the host of sbmlsim-core (`plotHost.js`, the modules of its npm
 // package), the worker of the fit, and the renderer of the figures, each loaded once when it is
 // first needed and not with the page. The WebAssembly modules are the files of the package, which
 // the build emits as assets of their own.
@@ -9,7 +9,7 @@ let host = null;
 
 /** The host of sbmlsim-core on this thread, for `loadPlot`, `createFitPlots` and `attachFigure`. */
 export function loadHost() {
-  host ??= import("./sbmlsim.js").catch((error) => {
+  host ??= import("./plotHost.js").catch((error) => {
     host = null;
     throw new Error(`The engine of the dashboard did not load: ${error.message}`);
   });

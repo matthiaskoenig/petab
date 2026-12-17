@@ -1,5 +1,5 @@
 // Copies the problems of the PEtab benchmark collection which the collection has in PEtab v1
-// only, as sbmlsim converts them to PEtab v2 (`uv run scripts/petab_benchmark.py download`), into
+// only, converted to PEtab v2 (`uv run scripts/petab_benchmark.py download`), into
 // `public/benchmark/<id>/`, where the dashboard opens them; the problems the collection has in
 // PEtab v2 it downloads from GitHub.
 //
@@ -7,7 +7,7 @@
 //   npm run benchmark -- --benchmark DIR    # from the download in DIR
 //   npm run benchmark -- --check            # the conversions are there
 //
-// They are read from `--benchmark DIR`, `$SBMLSIM_BENCHMARK_PATH` or the cache of sbmlsim at the
+// They are read from `--benchmark DIR`, `$PETAB_BENCHMARK_PATH` or the dashboard cache at the
 // commit of `benchmark/index.json`; without them the dashboard lists those problems and says that
 // this build carries no conversions, and `--check` fails with `PETAB_DASHBOARD_REQUIRE_BENCHMARK=1`,
 // which the deployment sets. The files are generated and never committed.
@@ -34,12 +34,12 @@ function fail(message) {
   process.exit(1);
 }
 
-/** The directory of the collection as sbmlsim downloads it, with the problems in PEtab v2 in `v2/`. */
+/** The directory of the collection with the converted problems in PEtab v2 in `v2/`. */
 function benchmarkDir() {
-  const given = option("--benchmark") ?? process.env.SBMLSIM_BENCHMARK_PATH;
+  const given = option("--benchmark") ?? process.env.PETAB_BENCHMARK_PATH;
   if (given) return given;
-  const cache = process.env.XDG_CACHE_HOME ?? path.join(homedir(), ".cache");
-  return path.join(cache, "sbmlsim", "petab-benchmark", BENCHMARK.commit);
+  const cache = process.env.XDG_CACHE_HOME || path.join(homedir(), ".cache");
+  return path.join(cache, "petab-dashboard", BENCHMARK.commit);
 }
 
 /** The files of the conversions which `root` lacks. */

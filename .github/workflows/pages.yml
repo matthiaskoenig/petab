@@ -34,16 +34,20 @@ jobs:
         with:
           save-cache: ${{ github.ref == 'refs/heads/main' }}
       # the problems of the PEtab benchmark collection which the collection has in PEtab v1 only,
-      # converted to PEtab v2 by sbmlsim, which the dashboard serves
+      # converted to PEtab v2 with the official PEtab package
       - name: Cache the PEtab benchmark collection
         id: petab-benchmark
         uses: actions/cache@v6
         with:
-          path: ~/.cache/sbmlsim/petab-benchmark
+          path: ~/.cache/petab-dashboard
           key: petab-benchmark-${{ hashFiles('scripts/petab_benchmark.py') }}
       - name: Download the PEtab benchmark collection
         if: steps.petab-benchmark.outputs.cache-hit != 'true'
         run: uv run scripts/petab_benchmark.py download
+      - name: Verify the benchmark index against the prepared files
+        run: |
+          uv run scripts/petab_benchmark.py index
+          git diff --exit-code -- benchmark/index.json
       - name: Build the dashboard
         env:
           # the build fails without the conversions of the benchmark collection

@@ -221,7 +221,7 @@ const notes = computed(() => {
     rows.push(["Outcome", status.value.reason ? `${status.value.text} ${status.value.reason}` : status.value.text]);
     const files = benchmark.value.files;
     const bytes = files.reduce((n, file) => n + file.bytes, 0);
-    const from = benchmark.value.encoding === "collection" ? "downloaded from GitHub" : "converted from PEtab v1 by sbmlsim, served with this page";
+    const from = benchmark.value.encoding === "collection" ? "downloaded from GitHub" : "converted from PEtab v1 to v2, served with this page";
     rows.push(["Files", `${files.length} files, ${formatBytes(bytes)}, ${from}`]);
   }
   return rows;

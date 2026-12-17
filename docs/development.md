@@ -11,7 +11,11 @@ npm run build           # the site in dist/
 npm run check:browser   # the built site in headless Chrome
 ```
 
-The converted problems of the benchmark collection are not committed: `uv run scripts/petab_benchmark.py download` downloads and converts the collection into the cache of sbmlsim (`~/.cache/sbmlsim/petab-benchmark/`), and `npm run benchmark` copies the conversions into `public/benchmark/`. Without them the page lists those problems and says that the build carries no conversions.
+The dashboard uses the `sbmlsim-core` npm package and its WebAssembly modules for simulation, fitting and analysis. No Python simulator is required.
+
+To include the benchmark collection, run `uv run scripts/petab_benchmark.py download` and then `npm run benchmark`. The first command uses the official PEtab Python package to convert v1 files to v2 in the dashboard cache (`~/.cache/petab-dashboard/<commit>/`). The second copies the converted data into `public/benchmark/`. Set `PETAB_BENCHMARK_PATH` for both commands to use a custom collection directory. Without these files the page lists the converted problems but cannot open them.
+
+The PEtab package version is pinned to reproduce the benchmark files byte for byte. Run `uv run scripts/petab_benchmark.py index` to regenerate the problem counts, references and outcomes from the collection and the sbmlsim-core baseline.
 
 `npm test` runs against the runtime of the installed npm package, or of a build of sbmlsim-core with `SBMLSIM_CORE_RUNTIME=DIR` (`sbmlsim-core runtime -o DIR`).
 

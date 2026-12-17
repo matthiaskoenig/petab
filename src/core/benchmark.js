@@ -1,7 +1,7 @@
 // The problems of the PEtab benchmark collection, as `benchmark/index.json` lists them (written by
 // `uv run scripts/petab_benchmark.py index` from the pinned commit of the collection): a problem
 // the collection has in PEtab v2 is downloaded from GitHub at that commit, one it has in PEtab v1
-// only from the conversion to PEtab v2 of sbmlsim which the build serves beside the page
+// only from the PEtab v2 conversion which the build serves beside the page
 // (`public/benchmark/`, written by `npm run benchmark`). Nothing is loaded before a problem is opened.
 
 import index from "../../benchmark/index.json";

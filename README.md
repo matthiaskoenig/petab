@@ -24,7 +24,9 @@ npm run check:browser   # the built site in headless Chrome
 uvx zensical serve      # the documentation at http://localhost:8000
 ```
 
-The converted problems of the benchmark collection are not committed: `uv run scripts/petab_benchmark.py download` downloads and converts the collection into the cache of sbmlsim (`~/.cache/sbmlsim/petab-benchmark/`), and `npm run benchmark` copies the conversions into `public/benchmark/`.
+The dashboard uses the `sbmlsim-core` npm package and its WebAssembly modules for simulation, fitting and analysis. No Python simulator is required.
+
+To include the benchmark collection, run `uv run scripts/petab_benchmark.py download` and then `npm run benchmark`. The first command uses the official PEtab Python package to convert v1 files to v2 in the dashboard cache (`~/.cache/petab-dashboard/<commit>/`). The second copies the converted data into `public/benchmark/`.
 
 The dashboard runs the latest release of sbmlsim-core. Dependabot opens a pull request for every new release; by hand:
 

@@ -1,19 +1,10 @@
 # /// script
 # requires-python = ">=3.14"
 # dependencies = [
-#     "sbmlsim>=0.81.0",
-#     "libroadrunner",
+#     "petab==0.10.0",
 #     "python-libsbml",
 #     "pyyaml",
 # ]
-#
-# [tool.uv.sources]
-# libroadrunner = { index = "roadrunner-dev" }
-#
-# [[tool.uv.index]]
-# name = "roadrunner-dev"
-# url = "https://matthiaskoenig.github.io/roadrunner-wheels/simple/"
-# explicit = true
 # ///
 """The problems of the PEtab benchmark collection for the PEtab dashboard.
 
@@ -21,14 +12,9 @@
     uv run scripts/petab_benchmark.py baseline
     uv run scripts/petab_benchmark.py index
 
-Downloads the pinned commit of the PEtab benchmark collection (`COMMIT`, the `BENCHMARK_COMMIT`
-of sbmlsim) with the log-likelihoods of AMICI and writes every problem in PEtab v2 into
-`~/.cache/sbmlsim/petab-benchmark/<commit>/v2` (`SBMLSIM_BENCHMARK_PATH` names another
-directory), where `npm run benchmark` takes the conversions the dashboard serves from. The
-download is the one of sbmlsim, `sbmlsim.fit.petab_v2.benchmark.BenchmarkCollection.load`, into
-the cache sbmlsim uses as well: the collection has every problem in PEtab v1, which is converted
-with `petab.v2.petab1to2` of python together with the simulations of the collection, and a
-problem which is in the cache already is not converted again.
+Download the pinned PEtab collection and AMICI reference values. Only the problems
+without a native PEtab v2 encoding need conversion. The official PEtab package
+converts their files offline. All simulations run in the dashboard via sbmlsim-core.
 
 `baseline` writes the outcome of every problem in the tests of the collection of sbmlsim-core
 (`crates/petab/tests/data/benchmark_baseline.json` of sbmlsim-core at the tag of the release the
@@ -46,44 +32,31 @@ in PEtab v2 is read from GitHub by the dashboard, a converted one from the copy
 
 import argparse
 import json
+import os
+import shutil
 import sys
 import urllib.request
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 import libsbml
 import yaml
-from sbmlsim.fit.petab_v2.benchmark import (
-    BENCHMARK_COMMIT,
-    EXCLUDED_PROBLEMS,
-    BenchmarkCollection,
-)
+from petab.v2.petab1to2 import petab_files_1to2
 
-#: the commit of the collection the tests of `crates/petab` compare with
+#: The collection and AMICI references used for the sbmlsim-core benchmark.
 COMMIT = "c44d5ede9bf979db5aa8ae4e94fc31fba9776675"
-
-
-def download() -> int:
-    """Download and convert the collection, once."""
-    if BENCHMARK_COMMIT != COMMIT:
-        print(
-            f"error: the installed sbmlsim pins the collection at {BENCHMARK_COMMIT}, the "
-            f"dashboard at {COMMIT}: update COMMIT here with the baseline of sbmlsim-core "
-            "deliberately",
-            file=sys.stderr,
-        )
-        return 1
-    collection = BenchmarkCollection.load(COMMIT)
-    names = collection.problem_names()
-    converted = [n for n in names if collection.problem(n).v2_dir.is_dir()]
-    print(
-        f"the PEtab benchmark collection {COMMIT} is in {collection.path}: "
-        f"{len(converted)} of {len(names)} problems in PEtab v2"
-    )
-    return 0
-
-
-#: the repository of the collection, which moved from Benchmarking-Initiative/Benchmark-Models-PEtab
 REPOSITORY = "PEtab-dev/petab-benchmark-problems"
+AMICI_URL = (
+    "https://raw.githubusercontent.com/AMICI-dev/AMICI/"
+    "b15fed818801c8eea6fbbfadb18f0ab39c5922b8/tests/benchmark_models/benchmark_models.yaml"
+)
+EXCLUDED_PROBLEMS = {
+    "Froehlich_CellSystems2018": (
+        "9169 experiments with a pre-equilibration each take longer than the 600 s "
+        "a problem gets (28 s per experiment to the steady state)"
+    )
+}
 
 ROOT = Path(__file__).resolve().parent.parent
 #: the index of the PEtab dashboard
@@ -100,6 +73,58 @@ CORE_BASELINE = (
 
 #: the file of the simulations of the collection, which the dashboard does not read
 SIMULATIONS = "simulations.tsv"
+
+
+def _collection() -> Path:
+    """Locate the dashboard cache shared with scripts/benchmark.mjs."""
+    if directory := os.getenv("PETAB_BENCHMARK_PATH"):
+        return Path(directory)
+    cache = Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache")
+    return cache / "petab-dashboard" / COMMIT
+
+
+def _download(url: str, target: Path) -> None:
+    """Fetch one pinned source file."""
+    with (
+        urllib.request.urlopen(url, timeout=120) as response,
+        target.open("wb") as file,
+    ):
+        shutil.copyfileobj(response, file)
+
+
+def download() -> int:
+    """Prepare a complete collection before publishing it to the cache."""
+    collection = _collection()
+    if (collection / "amici.yaml").is_file():
+        print(f"Using the cached PEtab benchmark collection in {collection}")
+        return 0
+    collection.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=collection.parent) as tmp:
+        archive = Path(tmp) / "collection.zip"
+        _download(f"https://codeload.github.com/{REPOSITORY}/zip/{COMMIT}", archive)
+        root = Path(tmp) / "collection"
+        prefix = f"{REPOSITORY.split('/')[-1]}-{COMMIT}/"
+        with ZipFile(archive) as source:
+            for member in source.namelist():
+                if member.startswith(prefix + "problems/") and not member.endswith("/"):
+                    target = root / member.removeprefix(prefix)
+                    if not target.resolve().is_relative_to(root.resolve()):
+                        raise ValueError(f"Invalid archive path: {member}")
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(source.read(member))
+        _download(AMICI_URL, root / "amici.yaml")
+        for problem in sorted((root / "problems").iterdir()):
+            if problem.name in EXCLUDED_PROBLEMS or (problem / "v2").is_dir():
+                continue
+            # Reproduce the pinned benchmark inputs without linting upstream data.
+            petab_files_1to2(
+                problem / "v1" / "problem.yaml",
+                root / "v2" / problem.name,
+                validate=False,
+            )
+        root.rename(collection)
+    print(f"Prepared the PEtab benchmark collection in {collection}")
+    return 0
 
 
 def _rows(path: Path) -> list[dict[str, str]]:
@@ -171,17 +196,18 @@ def _outcome(name: str, baseline: dict) -> dict[str, str]:
     return {"status": failure["status"], "reason": failure["reason"]}
 
 
-def _entry(collection: BenchmarkCollection, name: str, baseline: dict, amici: dict):
+def _entry(collection: Path, name: str, baseline: dict, amici: dict):
     """Describe a problem of the collection for the index of the dashboard."""
-    problem = collection.problem(name)
-    metadata = yaml.safe_load((problem.source_dir / "metadata.yaml").read_text())
+    source = collection / "problems" / name
+    metadata = yaml.safe_load((source / "metadata.yaml").read_text())
     entry: dict = {
         "id": name,
         "description": (metadata or {}).get("short_description", ""),
     }
-    directory = problem.v2_dir
+    native = (source / "v2").is_dir()
+    directory = source / "v2" if native else collection / "v2" / name
     if directory.is_dir():
-        entry["encoding"] = "collection" if problem.native else "converted"
+        entry["encoding"] = "collection" if native else "converted"
         spec = yaml.safe_load((directory / "problem.yaml").read_text())
         files = sorted(
             f.name for f in directory.iterdir() if f.is_file() and f.name != SIMULATIONS
@@ -212,9 +238,9 @@ def _entry(collection: BenchmarkCollection, name: str, baseline: dict, amici: di
     else:
         # a problem which is not converted: its model in PEtab v1
         entry["encoding"] = None
-        spec = yaml.safe_load((problem.source_dir / "v1" / "problem.yaml").read_text())
+        spec = yaml.safe_load((source / "v1" / "problem.yaml").read_text())
         models = [
-            problem.source_dir / "v1" / model
+            source / "v1" / model
             for group in spec.get("problems", [])
             for model in group.get("sbml_files", [])
         ]
@@ -257,8 +283,8 @@ def fetch_baseline() -> int:
 
 def index() -> int:
     """Write the index of the collection for the PEtab dashboard."""
-    collection = BenchmarkCollection.cached(COMMIT)
-    if collection is None:
+    collection = _collection()
+    if not (collection / "amici.yaml").is_file():
         print(
             "error: the collection is not downloaded: run "
             "'uv run scripts/petab_benchmark.py download' first",
@@ -269,8 +295,8 @@ def index() -> int:
     if baseline["suite_commit"] != COMMIT:
         print(f"error: {BASELINE} is of another commit", file=sys.stderr)
         return 1
-    amici = yaml.safe_load((collection.path / "amici.yaml").read_text()) or {}
-    names = collection.problem_names(excluded=True)
+    amici = yaml.safe_load((collection / "amici.yaml").read_text()) or {}
+    names = sorted(p.name for p in (collection / "problems").iterdir() if p.is_dir())
     payload = {
         "generator": "uv run scripts/petab_benchmark.py index",
         "repository": REPOSITORY,

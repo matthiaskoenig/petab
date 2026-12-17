@@ -254,7 +254,7 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
               </a>
               <span v-else class="mono">{{ entry.id }}</span>
               <span class="citation">{{ citation.journal }} {{ citation.year }}<span v-if="entry.encoding === 'converted'"
-                title="The collection has it in PEtab v1; sbmlsim converts it to PEtab v2"> · converted</span></span>
+                title="Converted from PEtab v1 to PEtab v2 when preparing the benchmark collection"> · converted</span></span>
               <p class="description" :title="entry.description">
                 <template v-for="(part, q) in mark(entry.description)" :key="q"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
               </p>

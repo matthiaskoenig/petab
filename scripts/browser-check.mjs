@@ -300,6 +300,20 @@ async function main() {
       && document.querySelector('[data-example=Boehm_JProteomeRes2014_CellML] img[alt=CellML]:last-child')?.naturalWidth
       && document.querySelector('.problem-header .format')?.textContent === "Format"
       && document.querySelector('.problem-list .problem-row > .format img[alt=SBML]')?.naturalWidth`, "model format logos in the examples and benchmarks");
+    if (existsSync(path.join(DIST, "benchmark", "Perelson_Science1996", "problem.yaml"))) {
+      await click(`document.querySelector('a[href="?benchmark=Perelson_Science1996"]')`);
+      await until(
+        `document.querySelector(".about .notes")?.textContent.includes("converted from PEtab v1 to v2")
+          && document.querySelectorAll(".explorer tbody tr").length === 16`,
+        "the converted Perelson benchmark",
+      );
+      await fitFromTwoStarts();
+      await click(button("See the results"));
+      await until(`document.querySelector("[data-plot=cost] svg.sbmlsim-figure")`, "the benchmark fit report");
+      step("a converted benchmark opens and fits with sbmlsim-core");
+      await click(`document.querySelector("header.top a.brand")`);
+      await until(`document.querySelector("[data-example=Boehm_JProteomeRes2014_CellML]")`, "the examples");
+    }
     await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await click(`document.querySelector("[data-example=Boehm_JProteomeRes2014_CellML]")`);
     await until(
