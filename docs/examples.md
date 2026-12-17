@@ -2,9 +2,9 @@
 
 Five problems ship with the page, so they open without a download. Their files, READMEs and licenses are in [`examples/`](https://github.com/matthiaskoenig/petab/tree/main/examples) of the repository.
 
-The icon beside each example identifies the model format. The first two examples let you compare the same problem in SBML and CellML.
+The icon at the end of each row identifies the model format. The compact SB icon stands for SBML. The first two examples let you compare the same problem in SBML and CellML.
 
-[![Five examples with the SBML or CellML logo beside each title and a count of measurements.](images/screenshots/examples.png){ .screenshot loading="lazy" width="459" }](images/screenshots/examples.png)
+[![Five examples with the SBML or CellML logo after the measurement count.](images/screenshots/examples.png){ .screenshot loading="lazy" width="459" }](images/screenshots/examples.png)
 
 ## Boehm 2014, STAT5 dimerization
 

@@ -12,7 +12,7 @@ It runs the [JavaScript host of sbmlsim-core](https://matthiaskoenig.github.io/s
 
 A fit is `PetabProblem.fit` of the host, the fit of `sbmlsim-core petab --fit` on the command line. The analyses are [the analyses at a point](https://matthiaskoenig.github.io/sbmlsim-core/petab/#analyses-at-a-point) of the same host, in the worker of the fit with their simulations on its pool.
 
-The footer shows the PEtab dashboard version and the short commit hash. Select the hash to inspect the exact code on GitHub. The separate sbmlsim-core version links to the engine release notes.
+The footer shows the PEtab dashboard version and the short commit hash. Select the hash to inspect the exact code on GitHub. Select the sbmlsim-core or sbml2cellml version to see the release notes for the engine or the CellML converter.
 
 ## PEtab in sbmlsim-core
 

@@ -277,6 +277,7 @@ async function main() {
 
     await page.send("Page.navigate", { url: `${origin}${BASE}` });
     await until(`document.querySelector("[data-example=Boehm_JProteomeRes2014]")`, "the examples");
+    await until(`document.querySelector("header.top .brand img[alt=PEtab]")?.naturalWidth`, "the PEtab header logo");
     step("the app loads under a sub-path");
     const build = await evaluate(`(() => {
       const footer = document.querySelector("[data-testid=app-footer]");
@@ -284,24 +285,39 @@ async function main() {
       return { text: footer.textContent, href: link?.href, hash: link?.textContent };
     })()`);
     const { version } = JSON.parse(readFileSync(path.join(APP, "package.json"), "utf8"));
-    if (!build.text.includes(`PEtab v${version} · commit`) || !build.text.includes("sbmlsim-core")) throw new Error(`missing versions: ${build.text}`);
+    if (!build.text.includes(`PEtab v${version} · commit`) || !build.text.includes("sbmlsim-core") || !/sbml2cellml \d+\.\d+\.\d+/.test(build.text)) throw new Error(`missing versions: ${build.text}`);
     const sha = build.href?.split("/").at(-1);
     if (process.env.GITHUB_SHA && sha !== process.env.GITHUB_SHA) throw new Error(`wrong deployment commit: ${sha}`);
     if (sha ? !/^[a-f0-9]{40}$/.test(sha) || build.hash !== sha.slice(0, 7) : !build.text.includes("unavailable")) {
       throw new Error(`wrong commit link: ${build.href}`);
     }
-    step("the footer identifies the dashboard version, build commit and engine");
+    step("the footer identifies the dashboard version, build commit, engine and converter");
     await until(DOCUMENTED, "the links to the documentation");
     step("the header, the page which opens a problem and the footer link the documentation");
 
     await until(`document.querySelector(".intro").textContent.includes("SBML or CellML") && document.querySelector("input[name=files]").accept.includes(".cellml")`, "model formats");
-    await until(`document.querySelector('[data-example=Boehm_JProteomeRes2014] img[alt=SBML]')?.naturalWidth
-      && document.querySelector('[data-example=Boehm_JProteomeRes2014_CellML] img[alt=CellML]')?.naturalWidth
-      && document.querySelector('.problem-list img[alt=SBML]')?.naturalWidth`, "model format logos in the examples and benchmarks");
+    await until(`document.querySelector('[data-example=Boehm_JProteomeRes2014] img[alt=SBML]:last-child')?.naturalWidth
+      && document.querySelector('[data-example=Boehm_JProteomeRes2014_CellML] img[alt=CellML]:last-child')?.naturalWidth
+      && document.querySelector('.problem-header .format')?.textContent === "Format"
+      && document.querySelector('.problem-list .problem-row > .format img[alt=SBML]')?.naturalWidth`, "model format logos in the examples and benchmarks");
+    if (existsSync(path.join(DIST, "benchmark", "Perelson_Science1996", "problem.yaml"))) {
+      await click(`document.querySelector('a[href="?benchmark=Perelson_Science1996"]')`);
+      await until(
+        `document.querySelector(".about .notes")?.textContent.includes("converted from PEtab v1 to v2")
+          && document.querySelectorAll(".explorer tbody tr").length === 16`,
+        "the converted Perelson benchmark",
+      );
+      await fitFromTwoStarts();
+      await click(button("See the results"));
+      await until(`document.querySelector("[data-plot=cost] svg.sbmlsim-figure")`, "the benchmark fit report");
+      step("a converted benchmark opens and fits with sbmlsim-core");
+      await click(`document.querySelector("header.top a.brand")`);
+      await until(`document.querySelector("[data-example=Boehm_JProteomeRes2014_CellML]")`, "the examples");
+    }
     await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await click(`document.querySelector("[data-example=Boehm_JProteomeRes2014_CellML]")`);
     await until(
-      `document.querySelector(".model-file img[alt=CellML]")?.naturalWidth && document.querySelector(".meta")?.textContent.includes("CellML converted to SBML") && document.querySelector(".yaml pre").textContent.includes("language: cellml")
+      `document.querySelector(".model-file code + a img[alt=CellML]")?.naturalWidth && document.querySelector(".meta")?.textContent.includes("CellML converted to SBML") && document.querySelector(".yaml pre").textContent.includes("language: cellml")
         && document.querySelectorAll(".explorer tbody tr").length === 48 && document.querySelector(".sizes").textContent.match(/[1-9]\\d+ parameters/)
         && document.documentElement.scrollWidth <= 390`,
       "Boehm with its original CellML YAML and the converted model on a narrow screen",
@@ -336,7 +352,7 @@ async function main() {
     await click(`document.querySelector("[data-example=Boehm_JProteomeRes2014]")`);
     await until(`[...document.querySelectorAll("[role=tab]")].find((t) => t.textContent.includes("Fit") && !t.disabled)`, "the problem to open");
     // the page of the problem: its overview and its tables, and a search over both
-    await until(`document.querySelector(".facts-card .stats") && document.querySelector(".model-file img[alt=SBML]")?.naturalWidth && document.querySelectorAll(".explorer tbody tr").length === 48 && location.search === "?example=Boehm_JProteomeRes2014"`, "the overview and the tables of Boehm");
+    await until(`document.querySelector(".facts-card .stats") && document.querySelector(".model-file code + a img[alt=SBML]")?.naturalWidth && document.querySelectorAll(".explorer tbody tr").length === 48 && location.search === "?example=Boehm_JProteomeRes2014"`, "the overview and the tables of Boehm");
     await evaluate(`(() => { const input = document.querySelector("input[name=search]"); input.value = "pSTAT5A_rel"; input.dispatchEvent(new Event("input")); return true; })()`);
     await until(`document.querySelectorAll(".explorer tbody tr").length === 16 && document.querySelector(".search-summary").textContent.trim().startsWith("18 rows in 3 tables") && document.querySelector(".explorer tbody mark")`, "the rows of the search");
     await click(`document.querySelector("button.clear")`);

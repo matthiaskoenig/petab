@@ -11,7 +11,11 @@ npm run build           # the site in dist/
 npm run check:browser   # the built site in headless Chrome
 ```
 
-The converted problems of the benchmark collection are not committed: `uv run scripts/petab_benchmark.py download` downloads and converts the collection into the cache of sbmlsim (`~/.cache/sbmlsim/petab-benchmark/`), and `npm run benchmark` copies the conversions into `public/benchmark/`. Without them the page lists those problems and says that the build carries no conversions.
+The dashboard uses the `sbmlsim-core` npm package and its WebAssembly modules for simulation, fitting and analysis. No Python simulator is required.
+
+To include the benchmark collection, run `uv run scripts/petab_benchmark.py download` and then `npm run benchmark`. The first command uses the official PEtab Python package to convert v1 files to v2 in the dashboard cache (`~/.cache/petab-dashboard/<commit>/`). The second copies the converted data into `public/benchmark/`. Set `PETAB_BENCHMARK_PATH` for both commands to use a custom collection directory. Without these files the page lists the converted problems but cannot open them.
+
+The PEtab package version is pinned to reproduce the benchmark files byte for byte. Run `uv run scripts/petab_benchmark.py index` to regenerate the problem counts, references and outcomes from the collection and the sbmlsim-core baseline.
 
 `npm test` runs against the runtime of the installed npm package, or of a build of sbmlsim-core with `SBMLSIM_CORE_RUNTIME=DIR` (`sbmlsim-core runtime -o DIR`).
 
@@ -39,7 +43,7 @@ uv run scripts/petab_benchmark.py baseline   # the outcomes of the benchmark tes
 
 The worker loads the [sbml2cellml](https://github.com/matthiaskoenig/sbml2cellml) WebAssembly module on the first CellML problem. The repository includes the module and its license in `src/assets/sbml2cellml/` so normal builds need no Rust toolchain or external converter service.
 
-The module was built from [release 0.6.3](https://github.com/matthiaskoenig/sbml2cellml/tree/0.6.3) with the release's Rust toolchain and lockfile. To reproduce it, run the following in a clean checkout of that tag with `DASHBOARD` set to the absolute path of this repository.
+The module was built from [release 0.7.0](https://github.com/matthiaskoenig/sbml2cellml/tree/0.7.0) with the release's Rust toolchain and lockfile. To reproduce it, run the following in a clean checkout of that tag with `DASHBOARD` set to the absolute path of this repository.
 
 ```bash
 uv run --no-project python scripts/build_wasm.py
@@ -47,7 +51,7 @@ install -m 644 docs/converter/sbml2cellml.wasm "$DASHBOARD/src/assets/sbml2cellm
 cp LICENSE "$DASHBOARD/src/assets/sbml2cellml/LICENSE.txt"
 ```
 
-When upgrading, update the release link and the dependency notices in `src/assets/sbml2cellml/THIRD_PARTY.txt`. From the dashboard repository, run `node scripts/boehm-cellml.mjs` to regenerate the CellML problem from the SBML example. The warning about incomplete unit annotations is expected. Run `npm test` to compare the simulations and log-likelihoods, then `npm run build` and `npm run check:browser` to check the packaged converter.
+The footer reads the converter version from the first line of `src/assets/sbml2cellml/THIRD_PARTY.txt`. When upgrading, update that version, the release link and the dependency notices in `src/assets/sbml2cellml/THIRD_PARTY.txt`. From the dashboard repository, run `node scripts/boehm-cellml.mjs` to regenerate the CellML problem from the SBML example. The warning about incomplete unit annotations is expected. Run `npm test` to compare the simulations and log-likelihoods, then `npm run build` and `npm run check:browser` to check the packaged converter.
 
 ## Deployment
 

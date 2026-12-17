@@ -475,9 +475,10 @@
 
 .md-typeset .petab-logo {
   display: block;
-  background: white;
-  padding: 0.3rem;
-  border-radius: 0.2rem;
+}
+
+[data-md-color-scheme='slate'] .petab-logo {
+  filter: brightness(1.5) contrast(0.85);
 }
 
 .md-typeset .screenshot {

@@ -43,6 +43,11 @@ const NOTICES = {
   "assets/THIRD_PARTY.txt": path.join(CORE, "runtime", "THIRD_PARTY.md"),
 };
 
+// The bundled converter ships its version on the first line of its notice.
+const converterNotice = readFileSync(new URL(NOTICES["assets/sbml2cellml-THIRD_PARTY.txt"], import.meta.url), "utf8");
+const converterVersion = /^sbml2cellml (\d+\.\d+\.\d+),/.exec(converterNotice)?.[1];
+if (!converterVersion) throw new Error("Missing sbml2cellml version in THIRD_PARTY.txt");
+
 /** Emits the files of `NOTICES` into the build. */
 function notices() {
   return {
@@ -68,6 +73,7 @@ export default defineConfig({
     __PETAB_VERSION__: JSON.stringify(dashboardVersion),
     __PETAB_COMMIT__: JSON.stringify(dashboardCommit()),
     __SBMLSIM_CORE_VERSION__: JSON.stringify(coreVersion),
+    __SBML2CELLML_VERSION__: JSON.stringify(converterVersion),
   },
   worker: { format: "es" },
   // the modules of sbmlsim-core as they are published: their workers and WebAssembly modules are
