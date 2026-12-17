@@ -14,6 +14,7 @@ import { createCompiler } from "sbmlsim-core/compile";
 import { FIT_CONVERGED } from "sbmlsim-core/fitproblem";
 import { openPetab } from "sbmlsim-core/petab";
 import { createPool } from "sbmlsim-core/pool";
+import { problemFiles, problemZip, unzip } from "../src/core/files.js";
 import { CONVERGED, createSession, openProblem, runFit } from "../src/core/fitcore.js";
 import { measurementGroups, noiseGroups, noiseParameters } from "../src/core/noise.js";
 import { defaultSettings, fitRequest } from "../src/core/settings.js";
@@ -86,7 +87,9 @@ describe("the fit of the dashboard", () => {
   // the log-likelihood of an example at its nominal values is its reference of the kind
   // `nominal`, and does not pass its best known one, the reference of the kind `optimum`
   it.each(EXAMPLES.map((example) => [example.id, example]))("opens the example %s within its reference", async (id, { yaml, reference }) => {
-    const { problem, summary } = await open(id, exampleFiles(id));
+    const files = exampleFiles(id);
+    const { problem, summary } = await open(id, files);
+    expect(problemFiles(unzip(problemZip({ files, yaml, summary }))).files).toEqual(files);
     expect(summary.tables.measurements.rows.length).toBe(summary.measurements);
     expect(yaml).toBe("problem.yaml");
     const { llh } = await problem.evaluate();

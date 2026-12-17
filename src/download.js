@@ -1,4 +1,4 @@
-// The downloads of the page: a file of the result, a figure as SVG and as PNG.
+// The downloads of the page: a problem archive, a file of the result, a figure as SVG and as PNG.
 
 /** Downloads a blob as a file of the name. */
 export function downloadBlob(blob, name) {

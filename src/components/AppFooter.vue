@@ -14,9 +14,11 @@ const CORE_URL = "https://github.com/matthiaskoenig/sbmlsim-core";
 const DOCS_URL = "https://matthiaskoenig.github.io/sbmlsim-core/";
 const LAB_URL = "https://livermetabolism.com";
 
-/** The release of sbmlsim-core the dashboard is built with, set by `vite.config.js`. */
-const version = __SBMLSIM_CORE_VERSION__;
-const releaseUrl = `${CORE_URL}/releases/tag/v${version}`;
+// Both versions and the source revision are fixed at build time.
+const dashboardVersion = __PETAB_VERSION__;
+const commit = __PETAB_COMMIT__;
+const coreVersion = __SBMLSIM_CORE_VERSION__;
+const releaseUrl = `${CORE_URL}/releases/tag/v${coreVersion}`;
 
 const footer = ref(null);
 let observer = null;
@@ -38,13 +40,19 @@ onBeforeUnmount(() => {
 <template>
   <footer ref="footer" class="footer" data-testid="app-footer">
     <div class="footer-inner">
-      <span class="footer-part">
-        PEtab · <a :href="DOCUMENTATION_URL" target="_blank" rel="noopener">Documentation</a>
-        · <span class="nowrap"><a :href="REPOSITORY_URL" target="_blank" rel="noopener">GitHub</a> (MIT)</span>
+      <span class="dashboard">
+        <span class="nowrap">
+          <strong>PEtab v{{ dashboardVersion }}</strong> · commit
+          <a v-if="commit" :href="`${REPOSITORY_URL}/commit/${commit}`" :title="commit" target="_blank" rel="noopener"><code>{{ commit.slice(0, 7) }}</code></a>
+          <span v-else>unavailable</span>
+        </span> <span class="nowrap">
+          <a :href="DOCUMENTATION_URL" target="_blank" rel="noopener">Documentation</a>
+          · <a :href="REPOSITORY_URL" target="_blank" rel="noopener">GitHub</a> (MIT)
+        </span>
       </span>
       <span class="footer-part">
-        <span class="wide-only">built with </span><a :href="DOCS_URL" target="_blank" rel="noopener">sbmlsim-core</a> <a :href="releaseUrl" target="_blank" rel="noopener">{{ version }}</a>
-        · &copy; 2026 Matthias König · <a :href="LAB_URL" target="_blank" rel="noopener">livermetabolism.com</a>
+        <span class="engine nowrap"><span class="wide-only">built with </span><a :href="DOCS_URL" target="_blank" rel="noopener">sbmlsim-core</a> <a :href="releaseUrl" target="_blank" rel="noopener">{{ coreVersion }}</a></span>
+        <span class="separator"> · </span><span class="nowrap">&copy; 2026 Matthias König · <a :href="LAB_URL" target="_blank" rel="noopener">livermetabolism.com</a></span>
       </span>
     </div>
   </footer>
@@ -83,10 +91,33 @@ onBeforeUnmount(() => {
 .footer a:hover {
   color: var(--text);
 }
+.dashboard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1rem;
+}
+.dashboard code {
+  font: inherit;
+  font-family: var(--mono);
+}
 .nowrap {
   white-space: nowrap;
 }
-/* on a phone each part on one line: the library without "built with" */
+/* On small phones put both versions together and keep each group intact. */
+@media (max-width: 370px) {
+  .footer-inner {
+    column-gap: 0.75rem;
+  }
+  .dashboard, .footer-part {
+    display: contents;
+  }
+  .dashboard > :first-child, .engine {
+    order: -1;
+  }
+  .separator {
+    display: none;
+  }
+}
 @media (max-width: 480px) {
   .wide-only {
     display: none;

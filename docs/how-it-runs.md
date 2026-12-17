@@ -2,6 +2,8 @@
 
 The dashboard is a static page: there is no server, and nothing of a problem leaves the browser.
 
+For a [CellML model](opening.md#model-formats), the worker first loads the WebAssembly converter from [sbml2cellml](https://github.com/matthiaskoenig/sbml2cellml) and converts a copy to SBML. Downloads keep the original model and YAML.
+
 It runs the [JavaScript host of sbmlsim-core](https://matthiaskoenig.github.io/sbmlsim-core/javascript/), the npm package [`sbmlsim-core`](https://www.npmjs.com/package/sbmlsim-core):
 
 - `compiler.wasm` reads the problem and compiles its models,
@@ -10,7 +12,7 @@ It runs the [JavaScript host of sbmlsim-core](https://matthiaskoenig.github.io/s
 
 A fit is `PetabProblem.fit` of the host, the fit of `sbmlsim-core petab --fit` on the command line. The analyses are [the analyses at a point](https://matthiaskoenig.github.io/sbmlsim-core/petab/#analyses-at-a-point) of the same host, in the worker of the fit with their simulations on its pool.
 
-The release of sbmlsim-core the page runs is shown in its footer, linked to its release notes.
+The footer shows the PEtab dashboard version and the short commit hash. Select the hash to inspect the exact code on GitHub. The separate sbmlsim-core version links to the engine release notes.
 
 ## PEtab in sbmlsim-core
 

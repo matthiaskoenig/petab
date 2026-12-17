@@ -15,6 +15,8 @@ The converted problems of the benchmark collection are not committed: `uv run sc
 
 `npm test` runs against the runtime of the installed npm package, or of a build of sbmlsim-core with `SBMLSIM_CORE_RUNTIME=DIR` (`sbmlsim-core runtime -o DIR`).
 
+The footer reads the dashboard version from `package.json` and the commit from `GITHUB_SHA` in GitHub Actions or Git HEAD locally. A source archive without either shows “commit unavailable”. Set the dashboard version with `npm version --no-git-tag-version <version>` before merging a version change.
+
 ## Documentation
 
 This documentation is built by [Zensical](https://zensical.org) from `docs/` and `zensical.toml`:

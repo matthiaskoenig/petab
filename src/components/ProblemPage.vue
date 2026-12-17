@@ -6,10 +6,13 @@
 import { computed, inject, markRaw, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import { citationOf, COLLECTION, formatBytes, referenceLink, sourceUrl, statusOf } from "../core/benchmark.js";
+import { problemZip } from "../core/files.js";
+import { downloadBlob, fileName } from "../download.js";
 import { markdown, plainText } from "../core/markdown.js";
 import { debounce, highlight, matches, searchIndex, searchTables, terms } from "../core/search.js";
 import Icon from "./Icon.vue";
 import MarkdownText from "./MarkdownText.vue";
+import ModelFormat from "./ModelFormat.vue";
 import ProblemTables from "./ProblemTables.vue";
 
 const store = inject("store");
@@ -17,6 +20,16 @@ const { state } = store;
 
 const problem = computed(() => state.problem);
 const busy = computed(() => state.busy !== null);
+
+function downloadProblem() {
+  try {
+    const name = fileName(problem.value.example?.id ?? problem.value.title) || "problem";
+    const zip = problemZip(problem.value);
+    downloadBlob(new Blob([zip], { type: "application/zip" }), `${name}.zip`);
+  } catch (error) {
+    state.error = { title: "The problem could not be downloaded", message: error.message };
+  }
+}
 
 /** The repository of the examples of the dashboard. */
 const EXAMPLES_URL = "https://github.com/matthiaskoenig/petab/tree/main/examples";
@@ -82,6 +95,7 @@ const references = computed(() => (benchmark.value?.references ?? []).map(refere
 
 const license = computed(() => {
   if (problem.value.example) return { label: problem.value.example.license, text: problem.value.license };
+  if (problem.value.license) return { label: "License", text: problem.value.license };
   if (benchmark.value) {
     return { label: COLLECTION.license, href: `https://github.com/${COLLECTION.repository}/blob/${COLLECTION.commit}/LICENSE` };
   }
@@ -124,6 +138,17 @@ const unfolded = ref(false);
 const folded = computed(() => long.value && !unfolded.value && words.value.length === 0);
 
 const summary = computed(() => problem.value.summary);
+
+// Conversion changes the language in the engine's YAML. Identify each original
+// model by its location so a problem can have both formats.
+const modelFiles = computed(() => {
+  const converted = new Set(summary.value.conversions?.map(({ path }) => path));
+  return Object.entries(summary.value.tables.yaml.model_files ?? {}).map(([id, { location }]) => ({
+    id,
+    location,
+    format: converted.has(location) ? "CellML" : "SBML",
+  }));
+});
 
 /** The number of the distinct ids of a column of a table. */
 function distinct(table, column) {
@@ -227,6 +252,9 @@ const notes = computed(() => {
             <Icon name="close" />
           </button>
         </label>
+        <button class="button" type="button" title="Download the original PEtab files as a ZIP" @click="downloadProblem">
+          <Icon name="download" />Download PEtab problem
+        </button>
         <button class="button primary" type="button" :disabled="busy" @click="state.view = 'fit'"><Icon name="play" />Fit</button>
         <p v-if="searchSummary" class="search-summary" :class="{ none: rowMatches + overviewMatches === 0 }" aria-live="polite">
           {{ searchSummary }}
@@ -255,11 +283,17 @@ const notes = computed(() => {
           <dl class="meta">
             <div>
               <dt>Format</dt>
-              <dd v-if="summary.conversions?.length">
-                CellML converted to SBML by <a href="https://github.com/matthiaskoenig/sbml2cellml" target="_blank" rel="noopener noreferrer">sbml2cellml</a>
-                <div v-for="{ path } in summary.conversions" :key="path"><code>{{ path }}</code></div>
+              <dd class="formats">
+                <div v-for="{ id, location, format } in modelFiles" :key="id" class="model-file">
+                  <a :href="format === 'CellML' ? 'https://www.cellml.org/' : 'https://www.sbml.org/'" target="_blank" rel="noopener noreferrer">
+                    <ModelFormat :format="format" />
+                  </a>
+                  <code>{{ location }}</code>
+                </div>
+                <span v-if="summary.conversions?.length">
+                  CellML converted to SBML by <a href="https://github.com/matthiaskoenig/sbml2cellml" target="_blank" rel="noopener noreferrer">sbml2cellml</a>
+                </span>
               </dd>
-              <dd v-else>SBML</dd>
             </div>
             <div v-if="license">
               <dt>License</dt>
@@ -379,10 +413,10 @@ const notes = computed(() => {
 
 .head-tools {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 0.25rem 0.5rem;
-  flex: 0 1 30rem;
+  gap: 0.5rem;
+  flex: 0 0 39rem;
   min-width: 0;
 }
 
@@ -625,6 +659,20 @@ const notes = computed(() => {
   gap: 0.6rem;
 }
 
+.formats {
+  gap: 0.35rem;
+}
+
+.model-file {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.model-file a {
+  flex: none;
+}
+
 .meta dt {
   color: var(--muted);
 }
@@ -692,9 +740,7 @@ const notes = computed(() => {
   .stats {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
-}
 
-@media (max-width: 760px) {
   .head {
     flex-direction: column;
     align-items: stretch;
@@ -703,17 +749,29 @@ const notes = computed(() => {
   .head-tools {
     flex-basis: auto;
   }
+}
 
+@media (max-width: 760px) {
   .title h1 {
     font-size: 1.2rem;
   }
 
-  .hint {
-    display: none;
-  }
-
   .stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .head-tools {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .search {
+    grid-column: 1 / -1;
+  }
+
+  .hint {
+    display: none;
   }
 }
 </style>

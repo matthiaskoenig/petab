@@ -10,7 +10,7 @@ const documents = import.meta.glob(["../../examples/*/README.md", "../../example
   import: "default",
 });
 
-/** The examples, in the order of the index: id, title, citation, note, yaml, reference and license. */
+/** The examples, in the order of the index: id, title, citation, note, format, yaml, reference and license. */
 export const EXAMPLES = index;
 
 /**

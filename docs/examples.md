@@ -2,6 +2,10 @@
 
 Five problems ship with the page, so they open without a download. Their files, READMEs and licenses are in [`examples/`](https://github.com/matthiaskoenig/petab/tree/main/examples) of the repository.
 
+The icon beside each example identifies the model format. The first two examples let you compare the same problem in SBML and CellML.
+
+[![Five examples with the SBML or CellML logo beside each title and a count of measurements.](images/screenshots/examples.png){ .screenshot loading="lazy" width="459" }](images/screenshots/examples.png)
+
 ## Boehm 2014, STAT5 dimerization
 
 `?example=Boehm_JProteomeRes2014` · Boehm et al., J. Proteome Res. 13 (2014) 5685 · BSD-3-Clause
