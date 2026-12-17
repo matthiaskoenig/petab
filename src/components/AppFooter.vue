@@ -45,15 +45,14 @@ onBeforeUnmount(() => {
           <strong>PEtab v{{ dashboardVersion }}</strong> · commit
           <a v-if="commit" :href="`${REPOSITORY_URL}/commit/${commit}`" :title="commit" target="_blank" rel="noopener"><code>{{ commit.slice(0, 7) }}</code></a>
           <span v-else>unavailable</span>
-        </span>
-        <span class="nowrap">
+        </span> <span class="nowrap">
           <a :href="DOCUMENTATION_URL" target="_blank" rel="noopener">Documentation</a>
           · <a :href="REPOSITORY_URL" target="_blank" rel="noopener">GitHub</a> (MIT)
         </span>
       </span>
       <span class="footer-part">
         <span class="engine nowrap"><span class="wide-only">built with </span><a :href="DOCS_URL" target="_blank" rel="noopener">sbmlsim-core</a> <a :href="releaseUrl" target="_blank" rel="noopener">{{ coreVersion }}</a></span>
-        <span class="separator">· </span><span class="nowrap">&copy; 2026 Matthias König · <a :href="LAB_URL" target="_blank" rel="noopener">livermetabolism.com</a></span>
+        <span class="separator"> · </span><span class="nowrap">&copy; 2026 Matthias König · <a :href="LAB_URL" target="_blank" rel="noopener">livermetabolism.com</a></span>
       </span>
     </div>
   </footer>
