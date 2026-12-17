@@ -43,7 +43,7 @@ uv run scripts/petab_benchmark.py baseline   # the outcomes of the benchmark tes
 
 The worker loads the [sbml2cellml](https://github.com/matthiaskoenig/sbml2cellml) WebAssembly module on the first CellML problem. The repository includes the module and its license in `src/assets/sbml2cellml/` so normal builds need no Rust toolchain or external converter service.
 
-The module was built from [release 0.7.0](https://github.com/matthiaskoenig/sbml2cellml/tree/0.7.0) with the release's Rust toolchain and lockfile. To reproduce it, run the following in a clean checkout of that tag with `DASHBOARD` set to the absolute path of this repository.
+The module was built from [release 0.7.1](https://github.com/matthiaskoenig/sbml2cellml/tree/0.7.1) with the release's Rust toolchain and lockfile. To reproduce it, run the following in a clean checkout of that tag with `DASHBOARD` set to the absolute path of this repository.
 
 ```bash
 uv run --no-project python scripts/build_wasm.py

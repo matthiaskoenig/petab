@@ -1,5 +1,5 @@
-sbml2cellml 0.7.0, WebAssembly module
-https://github.com/matthiaskoenig/sbml2cellml/tree/0.7.0/crates/wasm
+sbml2cellml 0.7.1, WebAssembly module
+https://github.com/matthiaskoenig/sbml2cellml/tree/0.7.1/crates/wasm
 
 sbmlsim-sbml 0.93.0
 MIT License
