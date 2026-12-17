@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.14"
 # dependencies = [
-#     "sbmlsim>=0.53.0",
+#     "sbmlsim>=0.81.0",
 #     "libroadrunner",
 #     "python-libsbml",
 #     "pyyaml",

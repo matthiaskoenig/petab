@@ -1,7 +1,7 @@
-sbml2cellml 0.6.3, WebAssembly module
-https://github.com/matthiaskoenig/sbml2cellml/tree/0.6.3/crates/wasm
+sbml2cellml 0.7.0, WebAssembly module
+https://github.com/matthiaskoenig/sbml2cellml/tree/0.7.0/crates/wasm
 
-sbmlsim-sbml 0.87.0
+sbmlsim-sbml 0.93.0
 MIT License
 
 Copyright (c) 2026 Matthias König
@@ -24,7 +24,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-roxmltree 0.20.0 and 0.21.3
+roxmltree 0.21.3
 The MIT License (MIT)
 
 Copyright (c) 2018 Yevhenii Reizner
