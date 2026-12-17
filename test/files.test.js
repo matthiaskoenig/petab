@@ -4,7 +4,7 @@
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
-import { namedFiles, problemFiles, rawUrl, readUpload, readUrl, unzip, UploadError } from "../src/core/files.js";
+import { namedFiles, problemFiles, problemZip, rawUrl, readUpload, readUrl, unzip, UploadError } from "../src/core/files.js";
 
 const entry = (path, text) => ({ path, data: text });
 
@@ -54,6 +54,27 @@ describe("unzip", () => {
 
   it("refuses bytes which are no zip", () => {
     expect(() => unzip(strToU8("no zip"))).toThrow(UploadError);
+  });
+});
+
+describe("problemZip", () => {
+  it("preserves nested paths, UTF-8 and documents without exporting unrelated files from a folder", () => {
+    const yaml = "custom.yml";
+    const files = {
+      [yaml]: "model_files: {m: {location: 'models/model.sbml'}}\nmeasurement_files: ['data/μ.tsv']\n",
+      "models/model.sbml": "<sbml/>",
+      "data/μ.tsv": "measurement\tname\r\n1\tβ\r\n",
+    };
+    const summary = { tables: { yaml: { model_files: { m: { location: "models/model.sbml" } }, measurement_files: ["data/μ.tsv"] } } };
+    const problem = { yaml, files, readme: "# Read me", license: "MIT" };
+    const zip = problemZip({ ...problem, files: { ...files, "private.tsv": "unrelated", "other.yaml": "" }, summary });
+    expect(problemFiles(unzip(zip))).toEqual(problem);
+  });
+
+  it("refuses an unsafe archive path", () => {
+    const files = { "problem.yaml": "", "../data.tsv": "" };
+    const summary = { tables: { yaml: { measurement_files: ["../data.tsv"] } } };
+    expect(() => problemZip({ files, summary, yaml: "problem.yaml" })).toThrow(/Invalid archive path/);
   });
 });
 

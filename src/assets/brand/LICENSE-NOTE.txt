@@ -5,3 +5,15 @@ The symbol (mark, favicons and app icons) of sbmlsim-core is original geometry d
 
 The product type pairing is JetBrains Mono (code, numbers) and Public Sans (body text and
 interface), both under the SIL Open Font License, Version 1.1, self-hosted in assets/fonts/.
+
+Model formats
+
+The unmodified Supports SBML icon (sbml-logo-70.png) comes from the archive at
+https://sbml.org/documents/logos/ and is used under the logo policy there.
+SBML support does not imply endorsement or a particular level of compliance.
+
+The CellML project logo comes from https://www.cellml.org/
+(https://www.cellml.org/++theme++cellml.theme/assets/images/logo-cellml.png).
+
+The PEtab logo in the documentation comes from
+https://github.com/PEtab-dev/PEtab/tree/main/doc/logo (CC0).

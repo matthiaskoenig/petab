@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -13,6 +14,21 @@ const CORE = path.dirname(require.resolve("sbmlsim-core/package.json"));
 // The release of sbmlsim-core the dashboard is built with, shown in its footer: the version of
 // the npm package it runs, as package-lock.json pins it.
 const coreVersion = JSON.parse(readFileSync(path.join(CORE, "package.json"), "utf8")).version;
+
+// Pages builds the checked-out SHA, including on shallow checkouts. Local
+// builds use HEAD, while an unpacked source archive may have no Git metadata.
+function dashboardCommit() {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA;
+  try {
+    return execFileSync("git", ["rev-parse", "--verify", "HEAD"], {
+      cwd: import.meta.dirname, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return null;
+  }
+}
+
+const dashboardVersion = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
 
 /** The files of the build next to the ones they belong to: the licences of the fonts and of the
  * mark of the identity, and the notices of the third-party code of the WebAssembly modules of
@@ -48,7 +64,11 @@ function notices() {
 export default defineConfig({
   base: "./",
   plugins: [vue(), notices()],
-  define: { __SBMLSIM_CORE_VERSION__: JSON.stringify(coreVersion) },
+  define: {
+    __PETAB_VERSION__: JSON.stringify(dashboardVersion),
+    __PETAB_COMMIT__: JSON.stringify(dashboardCommit()),
+    __SBMLSIM_CORE_VERSION__: JSON.stringify(coreVersion),
+  },
   worker: { format: "es" },
   // the modules of sbmlsim-core as they are published: their workers and WebAssembly modules are
   // files of the package, which a prebundle would move away from them

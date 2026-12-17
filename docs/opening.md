@@ -6,6 +6,8 @@ Select the **PEtab** logo in the header to return to the page where you can open
 
 Drop a PEtab v2 problem on the page or choose **Files or zip** or **Folder**. Include the YAML, TSV tables, SBML or CellML models and optional README. Folders and zip files preserve relative paths. The browser reads the files locally and never uploads them.
 
+[![Open your problem with Files or zip, Folder, or the drop area.](images/screenshots/opening.png){ .screenshot loading="lazy" }](images/screenshots/opening.png)
+
 If the upload contains several YAML files, the dashboard opens `problem.yaml`. Convert PEtab v1 problems to v2 first with `petab.v2.petab1to2` from the Python package `petab`.
 
 ## Model formats
@@ -28,9 +30,15 @@ The dashboard reads SBML directly. For CellML it runs [sbml2cellml](https://gith
 
 Use a self-contained CellML file. The browser converter cannot resolve external imports. Make sure the identifiers in the PEtab tables match the converted SBML identifiers. CellML variables become SBML parameters, and variables with the same name in different components may be renamed. See the [conversion limitations](https://matthiaskoenig.github.io/sbml2cellml/conversion-issues/).
 
+Check **Format** in the problem overview to see the source model. In this example the CellML logo appears beside `model.cellml`. The converted model represents the dynamics with SBML parameters and rules, so the overview reports 34 parameters and zero reactions.
+
+[![Boehm overview showing the CellML model file, conversion, source and original YAML.](images/screenshots/cellml.png){ .screenshot loading="lazy" width="378" }](images/screenshots/cellml.png)
+
 ## From a link
 
 Paste the link to the YAML of a problem, or to a zip of it, and press **Open**. For a YAML, the page fetches the tables and models it names beside it. A link to a file on GitHub (`github.com/.../blob/...`) is read from its raw content.
+
+[![Paste a URL for the YAML or ZIP in From a link and select Open.](images/screenshots/link.png){ .screenshot loading="lazy" width="459" }](images/screenshots/link.png)
 
 The host has to permit reads from another site (CORS), which GitHub does and not every web server does.
 

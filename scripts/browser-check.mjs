@@ -20,7 +20,7 @@
 // the path. No dependency: Node's `WebSocket` speaks the protocol.
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -52,7 +52,7 @@ const TEXTS_CUT = `[...document.querySelectorAll("[data-plot=cost] svg.sbmlsim-f
 /** Whether the footer, with the name of the page, is pinned to the bottom of the window at the
  * top, the middle and the end of the page, and the page ends above it; the page of a problem
  * fits the window, the results of a narrow screen scroll. */
-const FOOTER_PINNED = `(() => { const footer = document.querySelector("[data-testid=app-footer]"); const pinned = () => { const box = footer.getBoundingClientRect(); return box.height > 0 && Math.abs(box.bottom - innerHeight) <= 1 && footer.textContent.includes("PEtab · Documentation"); }; const ok = [0, 0.5, 1].every((at) => { scrollTo(0, at * (document.documentElement.scrollHeight - innerHeight)); return pinned(); }); const end = document.querySelector("main").getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1; scrollTo(0, 0); return ok && end; })()`;
+const FOOTER_PINNED = `(() => { const footer = document.querySelector("[data-testid=app-footer]"); const pinned = () => { const box = footer.getBoundingClientRect(); return box.height > 0 && Math.abs(box.bottom - innerHeight) <= 1 && footer.scrollWidth <= footer.clientWidth && footer.textContent.includes("PEtab v"); }; const ok = [0, 0.5, 1].every((at) => { scrollTo(0, at * (document.documentElement.scrollHeight - innerHeight)); return pinned(); }); const end = document.querySelector("main").getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1; scrollTo(0, 0); return ok && end; })()`;
 
 /** The documentation of the dashboard (`src/docs.js`). */
 const DOCUMENTATION_URL = "https://petab.de/docs/";
@@ -260,6 +260,14 @@ async function main() {
     const click = (selector) => evaluate(`(() => { const e = ${selector}; if (!e) throw new Error("nothing to click: ${selector.replaceAll('"', "'")}"); e.click(); return true; })()`);
     const button = (text, within = "document") => `[...${within}.querySelectorAll("button")].find((b) => b.textContent.trim() === ${JSON.stringify(text)})`;
 
+    async function waitForDownloads(count) {
+      const began = Date.now();
+      while ([...done.values()].filter(({ state }) => state === "completed").length < count) {
+        if (Date.now() - began > 30_000) throw new Error(`the downloads did not complete: ${JSON.stringify([...done.values()])}`);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    }
+
     async function fitFromTwoStarts() {
       await click(`[...document.querySelectorAll("[role=tab]")].find((t) => t.textContent.includes("Fit"))`);
       await until(`document.querySelector("input[name=starts]")`, "the settings");
@@ -270,18 +278,53 @@ async function main() {
     await page.send("Page.navigate", { url: `${origin}${BASE}` });
     await until(`document.querySelector("[data-example=Boehm_JProteomeRes2014]")`, "the examples");
     step("the app loads under a sub-path");
+    const build = await evaluate(`(() => {
+      const footer = document.querySelector("[data-testid=app-footer]");
+      const link = footer.querySelector('a[href*="/commit/"]');
+      return { text: footer.textContent, href: link?.href, hash: link?.textContent };
+    })()`);
+    const { version } = JSON.parse(readFileSync(path.join(APP, "package.json"), "utf8"));
+    if (!build.text.includes(`PEtab v${version} · commit`) || !build.text.includes("sbmlsim-core")) throw new Error(`missing versions: ${build.text}`);
+    const sha = build.href?.split("/").at(-1);
+    if (process.env.GITHUB_SHA && sha !== process.env.GITHUB_SHA) throw new Error(`wrong deployment commit: ${sha}`);
+    if (sha ? !/^[a-f0-9]{40}$/.test(sha) || build.hash !== sha.slice(0, 7) : !build.text.includes("unavailable")) {
+      throw new Error(`wrong commit link: ${build.href}`);
+    }
+    step("the footer identifies the dashboard version, build commit and engine");
     await until(DOCUMENTED, "the links to the documentation");
     step("the header, the page which opens a problem and the footer link the documentation");
 
     await until(`document.querySelector(".intro").textContent.includes("SBML or CellML") && document.querySelector("input[name=files]").accept.includes(".cellml")`, "model formats");
+    await until(`document.querySelector('[data-example=Boehm_JProteomeRes2014] img[alt=SBML]')?.naturalWidth
+      && document.querySelector('[data-example=Boehm_JProteomeRes2014_CellML] img[alt=CellML]')?.naturalWidth
+      && document.querySelector('.problem-list img[alt=SBML]')?.naturalWidth`, "model format logos in the examples and benchmarks");
     await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await click(`document.querySelector("[data-example=Boehm_JProteomeRes2014_CellML]")`);
     await until(
-      `document.querySelector(".meta")?.textContent.includes("CellML converted to SBML") && document.querySelector(".yaml pre").textContent.includes("language: cellml")
+      `document.querySelector(".model-file img[alt=CellML]")?.naturalWidth && document.querySelector(".meta")?.textContent.includes("CellML converted to SBML") && document.querySelector(".yaml pre").textContent.includes("language: cellml")
         && document.querySelectorAll(".explorer tbody tr").length === 48 && document.querySelector(".sizes").textContent.match(/[1-9]\\d+ parameters/)
         && document.documentElement.scrollWidth <= 390`,
       "Boehm with its original CellML YAML and the converted model on a narrow screen",
     );
+    await click(button("Download PEtab problem"));
+    await waitForDownloads(1);
+    const [[guid, archive]] = done;
+    if (archive.name !== "Boehm_JProteomeRes2014_CellML.zip") throw new Error(`unexpected problem download: ${archive.name}`);
+    const zip = path.join(downloads, archive.name);
+    renameSync(path.join(downloads, guid), zip);
+    done.clear();
+
+    await click(`document.querySelector("header.top a.brand")`);
+    await until(`document.querySelector("input[name=files]")`, "the problem file picker");
+    const { root } = await page.send("DOM.getDocument");
+    const { nodeId } = await page.send("DOM.querySelector", { nodeId: root.nodeId, selector: "input[name=files]" });
+    await page.send("DOM.setFileInputFiles", { nodeId, files: [zip] });
+    await until(
+      `document.querySelector(".yaml pre")?.textContent.includes("language: cellml") && document.querySelectorAll(".explorer tbody tr").length === 48
+        && document.querySelector(".markdown") && document.querySelector(".license") && document.documentElement.scrollWidth <= 390`,
+      "the downloaded CellML problem, README and license to reopen on a narrow screen",
+    );
+    step("the downloaded PEtab ZIP reopens with its original CellML model and documents");
     await page.send("Emulation.clearDeviceMetricsOverride");
     await fitFromTwoStarts();
     await click(button("See the results"));
@@ -293,7 +336,7 @@ async function main() {
     await click(`document.querySelector("[data-example=Boehm_JProteomeRes2014]")`);
     await until(`[...document.querySelectorAll("[role=tab]")].find((t) => t.textContent.includes("Fit") && !t.disabled)`, "the problem to open");
     // the page of the problem: its overview and its tables, and a search over both
-    await until(`document.querySelector(".facts-card .stats") && document.querySelectorAll(".explorer tbody tr").length === 48 && location.search === "?example=Boehm_JProteomeRes2014"`, "the overview and the tables of Boehm");
+    await until(`document.querySelector(".facts-card .stats") && document.querySelector(".model-file img[alt=SBML]")?.naturalWidth && document.querySelectorAll(".explorer tbody tr").length === 48 && location.search === "?example=Boehm_JProteomeRes2014"`, "the overview and the tables of Boehm");
     await evaluate(`(() => { const input = document.querySelector("input[name=search]"); input.value = "pSTAT5A_rel"; input.dispatchEvent(new Event("input")); return true; })()`);
     await until(`document.querySelectorAll(".explorer tbody tr").length === 16 && document.querySelector(".search-summary").textContent.trim().startsWith("18 rows in 3 tables") && document.querySelector(".explorer tbody mark")`, "the rows of the search");
     await click(`document.querySelector("button.clear")`);
@@ -357,16 +400,12 @@ async function main() {
 
     await click(`document.querySelector("[data-plot=waterfall] button[title$='as SVG']")`);
     await click(`document.querySelector("[data-plot=waterfall] button[title$='as PNG']")`);
-    const began = Date.now();
-    while ([...done.values()].filter(({ state }) => state === "completed").length < 2) {
-      if (Date.now() - began > 30_000) throw new Error(`the downloads did not complete: ${JSON.stringify([...done.values()])}`);
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
+    await waitForDownloads(2);
     const names = [...done.values()].map(({ name }) => name).sort();
     if (names.join("|") !== "Boehm_2014_STAT5_dimerization-waterfall.png|Boehm_2014_STAT5_dimerization-waterfall.svg") {
       throw new Error(`the downloads are ${names.join(", ")}`);
     }
-    const files = readdirSync(downloads).map((name) => readFileSync(path.join(downloads, name)));
+    const files = [...done.keys()].map((name) => readFileSync(path.join(downloads, name)));
     const svg = files.find((bytes) => bytes.subarray(0, 4).toString() === "<svg");
     const png = files.find((bytes) => bytes.subarray(1, 4).toString() === "PNG");
     if (!svg || !svg.toString().includes("Waterfall")) throw new Error("the SVG download is no SVG of the waterfall");

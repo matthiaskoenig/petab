@@ -464,3 +464,27 @@
 [data-md-color-scheme='slate'] img[src$='#only-light'] {
   display: none;
 }
+
+/* The PEtab standard's logo and full-size links to the dashboard screenshots. */
+.md-typeset p:has(.petab-logo) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.md-typeset .petab-logo {
+  display: block;
+  background: white;
+  padding: 0.3rem;
+  border-radius: 0.2rem;
+}
+
+.md-typeset .screenshot {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 0.2rem;
+  cursor: zoom-in;
+}

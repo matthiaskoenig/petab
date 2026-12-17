@@ -13,7 +13,12 @@ export default [
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: "module",
-      globals: { ...globals.browser, __SBMLSIM_CORE_VERSION__: "readonly" },
+      globals: {
+        ...globals.browser,
+        __PETAB_VERSION__: "readonly",
+        __PETAB_COMMIT__: "readonly",
+        __SBMLSIM_CORE_VERSION__: "readonly",
+      },
     },
   },
   {

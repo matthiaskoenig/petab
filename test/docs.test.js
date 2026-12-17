@@ -5,6 +5,7 @@
 import { createApp, h, nextTick } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { version } from "../package.json";
 import AppFooter from "../src/components/AppFooter.vue";
 import { DOCUMENTATION_URL, PETAB_URL } from "../src/docs.js";
 
@@ -40,7 +41,15 @@ describe("the documentation", () => {
     expect(link.getAttribute("rel")).toBe("noopener");
     // the parts of the footer read as text, the library apart from its release
     const text = element.querySelector("footer").textContent.replace(/\s+/g, " ");
-    expect(text).toContain("PEtab · Documentation · GitHub (MIT)");
+    expect(text).toContain(`PEtab v${version} · commit ${__PETAB_COMMIT__?.slice(0, 7) ?? "unavailable"}`);
+    const commit = element.querySelector("a[href*='/commit/']");
+    if (__PETAB_COMMIT__) {
+      expect(commit.href).toBe(`https://github.com/matthiaskoenig/petab/commit/${__PETAB_COMMIT__}`);
+      expect(commit.title).toBe(__PETAB_COMMIT__);
+    } else {
+      expect(commit).toBeNull();
+    }
+    expect(text).toContain("Documentation · GitHub (MIT)");
     expect(text).toMatch(/built with sbmlsim-core \d+\.\d+\.\d+ · © 2026 Matthias König · livermetabolism\.com/);
   });
 });

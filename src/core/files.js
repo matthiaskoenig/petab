@@ -4,13 +4,14 @@
 // What the files say is the engine's to check: a file the YAML names and the upload lacks, and
 // a problem of PEtab v1, are refused by `openPetab` with the name of the file or the version.
 
-import { unzipSync } from "fflate";
+import { strToU8, unzipSync, zipSync } from "fflate";
 
 /** The files of a PEtab problem: its YAML, its tables and its models. */
 export const PETAB_FILE = /\.(ya?ml|tsv|xml|sbml|cellml)$/i;
 
-/** The README of a problem, which the page shows beside it and the engine never reads. */
+/** The documents beside a problem, which the engine never reads. */
 const README = /(^|\/)readme\.md$/i;
+const LICENSE = /(^|\/)license(?:\.md|\.txt)?$/i;
 
 /** An upload which holds no problem, with what it lacks. */
 export class UploadError extends Error {
@@ -45,9 +46,8 @@ function folder(path) {
  * The files of a problem from the entries of an upload.
  *
  * @param {{path: string, data: string|Uint8Array}[]} entries the files with their paths
- * @returns {{files: Record<string, string>, yaml: string, readme: string|null}} the texts of the
- *   files of PEtab by their names relative to the YAML, the name of the YAML and the text of the
- *   README beside it
+ * @returns {{files: Record<string, string>, yaml: string, readme: string|null, license: string|null}} the texts of the
+ *   files of PEtab by their names relative to the YAML, the name of the YAML and any README and license beside it
  * @throws {UploadError} for an upload without a file of PEtab, without a YAML, or with
  *   several YAML files of which none is `problem.yaml`
  */
@@ -81,8 +81,36 @@ export function problemFiles(entries) {
     if (!path.startsWith(base)) continue;
     files[path.slice(base.length)] = textOf(path, data);
   }
-  const readme = all.find(({ path }) => README.test(path) && folder(path) === base);
-  return { files, yaml: yaml.slice(base.length), readme: readme ? textOf(readme.path, readme.data) : null };
+  function documentText(pattern) {
+    const entry = all.find(({ path }) => pattern.test(path) && folder(path) === base);
+    return entry ? textOf(entry.path, entry.data) : null;
+  }
+  return { files, yaml: yaml.slice(base.length), readme: documentText(README), license: documentText(LICENSE) };
+}
+
+/**
+ * Package only the files named by the open problem. A folder upload can
+ * contain other problems. The engine's parsed YAML gives the paths, but
+ * the original files keep the author's formatting and any CellML models.
+ */
+export function problemZip({ files, yaml, summary, readme, license }) {
+  const paths = new Set([yaml]);
+  for (const [key, entries] of Object.entries(summary.tables.yaml)) {
+    if (!key.endsWith("_files") || !entries) continue;
+    for (const entry of Object.values(entries)) {
+      paths.add(typeof entry === "string" ? entry : entry.location);
+    }
+  }
+
+  const archive = Object.create(null);
+  for (const path of paths) {
+    if (!Object.hasOwn(files, path)) throw new Error(`Missing problem file: ${path}`);
+    if (/^[A-Za-z]:|^\/|\\|(^|\/)\.\.(\/|$)/.test(path)) throw new Error(`Invalid archive path: ${path}`);
+    archive[path] = strToU8(files[path]);
+  }
+  if (readme != null) archive["README.md"] = strToU8(readme);
+  if (license != null) archive.LICENSE = strToU8(license);
+  return zipSync(archive);
 }
 
 /**
@@ -117,7 +145,7 @@ export async function readUpload(chosen) {
     const path = item.path || file.webkitRelativePath || file.name;
     if (/\.zip$/i.test(file.name)) {
       entries.push(...unzip(new Uint8Array(await file.arrayBuffer())));
-    } else if (PETAB_FILE.test(file.name) || README.test(file.name)) {
+    } else if (PETAB_FILE.test(file.name) || README.test(file.name) || LICENSE.test(file.name)) {
       entries.push({ path, data: await file.text() });
     }
   }

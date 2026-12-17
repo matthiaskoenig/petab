@@ -12,7 +12,8 @@ describe("the examples", () => {
   it("are the folders of examples/, each with its README and license", () => {
     const folders = readdirSync(DIR, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name);
     expect(EXAMPLES.map(({ id }) => id).sort()).toEqual(folders.sort());
-    for (const { id, yaml } of EXAMPLES) {
+    for (const { id, yaml, format } of EXAMPLES) {
+      expect(readFileSync(path.join(DIR, id, yaml), "utf8")).toContain(`language: ${format.toLowerCase()}`);
       expect(existsSync(path.join(DIR, id, yaml))).toBe(true);
       expect(existsSync(path.join(DIR, id, "README.md"))).toBe(true);
       expect(readdirSync(path.join(DIR, id)).some((name) => /^LICENSE/.test(name))).toBe(true);

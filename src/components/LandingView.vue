@@ -9,6 +9,7 @@ import { EXAMPLES } from "../core/examples.js";
 import { highlight, matches, terms } from "../core/search.js";
 import { DOCUMENTATION_URL, PETAB_URL } from "../docs.js";
 import Icon from "./Icon.vue";
+import ModelFormat from "./ModelFormat.vue";
 
 const store = inject("store");
 const { state } = store;
@@ -54,6 +55,7 @@ const entries = BENCHMARK.map((entry) => {
   const size = (entry.files ?? []).reduce((n, file) => n + file.bytes, 0);
   return {
     entry,
+    format: entry.files?.some(({ name }) => /\.cellml$/i.test(name)) ? "CellML" : "SBML",
     citation,
     status,
     size,
@@ -196,11 +198,12 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
 
         <div>
           <h3 id="examples-title">Or an example</h3>
-          <p class="hint">All examples use SBML unless marked CellML.</p>
+          <p class="hint">Compare Boehm in SBML and CellML, or try another example.</p>
           <ul class="examples" aria-labelledby="examples-title">
             <li v-for="example in EXAMPLES" :key="example.id">
               <a class="example" :class="{ current: state.problem?.example?.id === example.id }" :href="`?example=${example.id}`"
                 :title="`${example.citation}. ${example.note}`" :aria-disabled="busy" :data-example="example.id" @click="openExample($event, example.id)">
+                <ModelFormat :format="example.format" />
                 <span class="example-title">{{ example.title }}</span>
                 <span v-if="pending === `example:${example.id}`" class="spinner small" aria-label="opening"></span>
                 <span v-else-if="state.problem?.example?.id === example.id" class="example-meta open"><Icon name="check" />open</span>
@@ -242,9 +245,10 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
           <span></span>
         </div>
         <ul class="problem-list">
-          <li v-for="{ entry, citation, status, size } in shown" :key="entry.id" class="problem-row"
+          <li v-for="{ entry, format, citation, status, size } in shown" :key="entry.id" class="problem-row"
             :class="{ current: state.problem?.benchmark?.id === entry.id }">
             <div class="problem-name">
+              <ModelFormat v-if="entry.files?.length" :format="format" />
               <a v-if="status.openable" :href="`?benchmark=${entry.id}`" class="title-link mono" @click="openBenchmark($event, entry.id)">
                 <template v-for="(part, q) in mark(entry.id)" :key="q"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
               </a>
@@ -443,9 +447,8 @@ h3 {
 
 .example {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
+  align-items: center;
+  gap: 0.65rem;
   padding: 0.6rem 0;
   color: var(--text);
   text-decoration: none;
@@ -462,6 +465,7 @@ h3 {
 }
 
 .example-title {
+  flex: 1;
   font-weight: 500;
   font-size: 0.9375rem;
 }
@@ -595,8 +599,8 @@ h3 {
 .problem-name {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.6rem;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
   min-width: 0;
 }
 
