@@ -1,0 +1,20 @@
+format_version: 2.0.0
+model_files:
+  decay:
+    location: model.xml
+    language: sbml
+parameter_files: [parameters.tsv]
+observable_files: [observables.tsv]
+measurement_files: [measurements.tsv]
+mapping_files: [mapping.tsv]
+extensions:
+  sciml:
+    required: true
+    version: 0.1.0
+    neural_networks:
+      rate:
+        format: YAML
+        location: rate.yaml
+        pre_initialization: false
+    array_files: [weights.hdf5]
+    hybridization_files: [hybridization.tsv]

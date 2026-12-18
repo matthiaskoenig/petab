@@ -57,6 +57,23 @@ describe("the fit of the dashboard", () => {
     return problem;
   }
 
+  it("explains an older engine rejecting binary SciML files as invalid text", async () => {
+    const files = { "problem.yaml": "format_version: 2.0.0", "net.h5": new Uint8Array([0x89, 72, 68, 70]) };
+    const legacy = { ...core, openPetab({ files }) { new TextDecoder("utf-8", { fatal: true }).decode(files["net.h5"]); } };
+    await expect(openProblem({ core: legacy, wasm, files, yaml: "problem.yaml", workers: 1, createWorker })).rejects.toThrow(/HDF5 support/);
+  });
+
+  it("fits the SciML example and reloads the exported weights", async () => {
+    const id = "sciml_decay";
+    const { problem, summary } = await open(id);
+    expect(summary.networks).toMatchObject([{ id: "rate", estimated: 2, pattern: "rhs" }]);
+    const fit = await problem.fit({ maxIterations: 50 });
+    const files = { ...exampleFiles(id), "weights.hdf5": problem.networkArrays(fit.x) };
+    const restored = await open(id, files);
+    expect(Array.from(restored.problem.nominal)).toEqual(Array.from(fit.x));
+    expect((await restored.problem.evaluate()).llh).toBeGreaterThan(41);
+  });
+
   it("opens Boehm with its summary and its tables", async () => {
     const { summary, workers } = await open("Boehm_JProteomeRes2014");
     expect(workers).toBe(2);

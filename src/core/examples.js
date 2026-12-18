@@ -4,6 +4,7 @@
 import index from "../../examples/index.json";
 
 const loaders = import.meta.glob("../../examples/*/*.{yaml,yml,tsv,xml,sbml,cellml}", { query: "?raw", import: "default" });
+const binary = import.meta.glob("../../examples/*/*.{hdf5,h5}", { query: "?url&inline", import: "default" });
 /** The READMEs and licenses of the examples, which the page shows and the engine never reads. */
 const documents = import.meta.glob(["../../examples/*/README.md", "../../examples/*/LICENSE", "../../examples/*/LICENSE.md"], {
   query: "?raw",
@@ -17,14 +18,21 @@ export const EXAMPLES = index;
  * The files of an example by their names.
  *
  * @param {string} id the id of the example, its folder
- * @returns {Promise<Record<string, string>>} the texts of its files
+ * @returns {Promise<Record<string, string|Uint8Array>>} its texts and binary arrays
  */
 export async function exampleFiles(id) {
   const prefix = `../../examples/${id}/`;
   const entries = Object.entries(loaders).filter(([key]) => key.startsWith(prefix));
   if (entries.length === 0) throw new Error(`there is no example ${id}`);
   const texts = await Promise.all(entries.map(([, load]) => load()));
-  return Object.fromEntries(entries.map(([key], k) => [key.slice(prefix.length), texts[k]]));
+  const files = Object.fromEntries(entries.map(([key], k) => [key.slice(prefix.length), texts[k]]));
+  for (const [key, load] of Object.entries(binary)) {
+    if (!key.startsWith(prefix)) continue;
+    const response = await fetch(await load());
+    if (!response.ok) throw new Error(`Could not load ${key.slice(prefix.length)}`);
+    files[key.slice(prefix.length)] = new Uint8Array(await response.arrayBuffer());
+  }
+  return files;
 }
 
 /**

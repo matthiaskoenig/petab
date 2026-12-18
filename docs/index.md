@@ -11,7 +11,7 @@ It runs on the engine of [sbmlsim-core](https://github.com/matthiaskoenig/sbmlsi
 
 ## What it does
 
-- **[Open a problem](opening.md)**: your own, as files, a folder, a zip or a link; one of five [examples](examples.md); or a problem of the [PEtab benchmark collection](benchmark.md).
+- **[Open a problem](opening.md)**: your own, as files, a folder, a zip or a link; one of six [examples](examples.md); or a problem of the [PEtab benchmark collection](benchmark.md).
 - **[Explore it](exploring.md)**: its README and its counts, and its tables with every id linked to where it is defined and used, under one search.
 - **[Fit it](fitting.md)** from several starts at once, and read the results: the best parameters, every run, and the plots of the fit report.
 - **[Analyse it](analyses.md)**: the Fisher information and the profile likelihood of its parameters, and their global sensitivity.

@@ -28,6 +28,7 @@ export const CONVERGED = new Set([
 export function summaryOf(problem) {
   return {
     models: [...problem.models],
+    networks: problem.networks ?? [],
     measurements: problem.nMeasurements,
     simulations: problem.nSimulations,
     parameters: problem.parameters.map((id, k) => ({
@@ -48,7 +49,7 @@ export function summaryOf(problem) {
  * @param {object} options.core the functions of sbmlsim-core: `createCompiler`, `createPool`,
  *   `createRuntime`, `openPetab` and the lazy `loadConverter` for CellML
  * @param {{engine: BufferSource, mathlib: BufferSource, compiler: BufferSource}} options.wasm
- * @param {Record<string, string>} options.files the files of the problem by their names
+ * @param {Record<string, string|Uint8Array>} options.files the files of the problem by their names
  * @param {string} [options.yaml] the name of its YAML
  * @param {number} [options.workers] the workers of the pool
  * @param {() => Worker} options.createWorker how a worker of the pool is made
@@ -82,6 +83,9 @@ export async function openProblem({ core, wasm, files, yaml, workers, createWork
     problem = await core.openPetab({ compiler, ...(pool ? { pool } : { runtime }), files: prepared.files, yaml, options });
   } catch (error) {
     if (pool) await pool.close();
+    if (error instanceof TypeError && /utf-?8|decod/i.test(error.message) && Object.values(files).some(ArrayBuffer.isView)) {
+      throw new Error("This version of sbmlsim-core reads only text files. SciML arrays require an engine with HDF5 support.", { cause: error });
+    }
     throw error;
   }
   return {

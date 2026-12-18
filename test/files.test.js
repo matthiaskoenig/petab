@@ -16,6 +16,7 @@ describe("problemFiles", () => {
       entry("Boehm/tables/measurements.tsv", "a\tb"),
       entry("Boehm/README.md", "# notes"),
       entry("Boehm/.hidden.tsv", "x"),
+      entry("Boehm/results.h5", new Uint8Array([255])),
     ]);
     expect(yaml).toBe("problem.yaml");
     expect(Object.keys(files).sort()).toEqual(["model.xml", "problem.yaml", "tables/measurements.tsv"]);
@@ -131,6 +132,23 @@ describe("a problem behind a link", () => {
     };
     return { get, asked };
   }
+
+  it.each(["h5", "HDF5"])("preserves SciML network files and binary .%s arrays through upload, URL and zip", async (extension) => {
+    const array = `arrays/net.${extension}`;
+    const bytes = new Uint8Array([0x89, 72, 68, 70, 13, 10, 26, 10, 0, 255]);
+    const sciml = { neural_networks: { net: { location: "net.yaml" } }, hybridization_files: ["hybrid.tsv"], array_files: [array] };
+    const summary = { tables: { yaml: { extensions: { sciml } } } };
+    const yaml = `format_version: 2.0.0\nextensions:\n  sciml:\n    neural_networks:\n      net: {location: net.yaml}\n    hybridization_files: [hybrid.tsv]\n    array_files: ['${array}']`;
+    const files = { "custom.yml": yaml, "net.yaml": "nn_model_id: net", "hybrid.tsv": "id", [array]: bytes };
+    const upload = await readUpload(Object.entries(files).map(([path, data]) => ({ path, file: new File([data], path) })));
+    const problem = problemFiles(upload);
+    expect(problem.files).toEqual(files);
+    const base = "https://example.org/";
+    const { get } = host(Object.fromEntries(Object.entries(files).map(([name, data]) => [base + name, data])));
+    expect(problemFiles(await readUrl(base + "custom.yml", { fetch: get }))).toEqual(problem);
+    const zip = problemZip({ ...problem, files: { ...problem.files, "private.h5": bytes }, summary });
+    expect(problemFiles(unzip(zip))).toEqual(problem);
+  });
 
   it("reads the files a YAML names, in a list, as a location and in a flow list, without its comments", () => {
     expect(namedFiles(YAML)).toEqual(["parameters.tsv", "models/model.xml", "measurements.tsv", "more measurements.tsv", "observables.tsv"]);

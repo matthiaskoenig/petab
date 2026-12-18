@@ -527,6 +527,28 @@ async function main() {
     await until(`${fitsNarrow} && (${TEXTS_CUT}).length === 0`, "the error model at the width of a narrow screen in the dark theme");
     step("the error model of midazolam shows its kind and groups, and its residuals per error group");
 
+    await click(`document.querySelector("header.top a.brand")`);
+    await until(`document.querySelector("[data-example=sciml_decay]")`, "the SciML example");
+    await click(`document.querySelector("[data-example=sciml_decay]")`);
+    await until(
+      `document.querySelector(".network h2 code")?.textContent === "rate" && document.querySelector(".network").textContent.includes("2 of 2") && document.documentElement.scrollWidth <= 390`,
+      "the SciML network and its trainable parameters on a narrow screen",
+    );
+    await page.send("Emulation.clearDeviceMetricsOverride");
+    await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
+    await until(`document.documentElement.dataset.theme === "light" && document.documentElement.scrollWidth <= innerWidth`, "the wide SciML overview in the light theme");
+    await fitFromTwoStarts();
+    await click(button("See the results"));
+    await until(`${button("Weights")}?.disabled === false`, "the fitted network weights");
+    done.clear();
+    await click(button("Weights"));
+    await waitForDownloads(1);
+    const [[weightId, weights]] = done;
+    if (!weights.name.endsWith(".hdf5") || readFileSync(path.join(downloads, weightId)).subarray(0, 8).toString("hex") !== "894844460d0a1a0a") {
+      throw new Error("the fitted weights are missing the HDF5 signature");
+    }
+    step("the SciML example fits in the worker and downloads trained HDF5 weights");
+
     if (problems.length > 0) throw new Error(`the console has errors:\n${problems.join("\n")}`);
     step("no error or warning in the console");
     browser.close();

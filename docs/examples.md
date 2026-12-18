@@ -1,10 +1,10 @@
 # Examples
 
-Five problems ship with the page, so they open without a download. Their files, READMEs and licenses are in [`examples/`](https://github.com/matthiaskoenig/petab/tree/main/examples) of the repository.
+Six problems ship with the page, so they open without a download. Their files, READMEs and licenses are in [`examples/`](https://github.com/matthiaskoenig/petab/tree/main/examples) of the repository.
 
 The icon at the end of each row identifies the model format. The compact SB icon stands for SBML. The first two examples let you compare the same problem in SBML and CellML.
 
-[![Five examples with the SBML or CellML logo after the measurement count.](images/screenshots/examples.png){ .screenshot loading="lazy" width="459" }](images/screenshots/examples.png)
+[![Example list with the SBML or CellML logo after the measurement count.](images/screenshots/examples.png){ .screenshot loading="lazy" width="459" }](images/screenshots/examples.png)
 
 ## Boehm 2014, STAT5 dimerization
 
@@ -17,6 +17,12 @@ A problem of the PEtab benchmark collection: three observables which are formula
 [`?example=Boehm_JProteomeRes2014_CellML`](https://petab.de/?example=Boehm_JProteomeRes2014_CellML) · Boehm et al., J. Proteome Res. 13 (2014) 5685 · BSD-3-Clause
 
 Compare this problem with the [original SBML example](https://petab.de/?example=Boehm_JProteomeRes2014). The CellML problem stores `model.cellml` and uses the same parameter, observable and measurement tables. The conversion uses dimensionless variables because some units are missing from the original SBML. Both problems give a log-likelihood of -138.222 at the nominal parameters.
+
+## SciML, learning a decay rate
+
+[`?example=sciml_decay`](https://petab.de/?example=sciml_decay) · 16 synthetic measurements · one neural network
+
+At each solver step the network uses the concentration `S` to predict the rate constant `k = weight × tanh(S) + bias` for the reaction. Run a fit to recover the weight of 0.65 and bias of 0.12. Download **Weights** from the best fit and replace `weights.hdf5` in the [downloaded problem](exploring.md) to start the next fit from those values.
 
 ## Perelson 1996, HIV decay
 
