@@ -17,7 +17,7 @@ import ParameterId from "./ParameterId.vue";
 import PlotDialog from "./PlotDialog.vue";
 import PlotGrid from "./PlotGrid.vue";
 
-const { state } = inject("store");
+const { state, networkArrays } = inject("store");
 
 /** The analyses of the best fit, which the results lead on to. */
 const NEXT = [
@@ -164,6 +164,11 @@ const groups = computed(() =>
   }),
 );
 
+async function downloadWeights() {
+  const bytes = await networkArrays();
+  if (bytes) downloadBlob(new Blob([bytes], { type: "application/x-hdf5" }), `${fileName(state.problem.title, "weights")}.hdf5`);
+}
+
 function download() {
   const payload = {
     problem: state.problem.title,
@@ -204,7 +209,12 @@ function download() {
     <section class="card">
       <div class="card-head">
         <h2>Best fit</h2>
-        <button class="button small" type="button" @click="download"><Icon name="download" />JSON</button>
+        <div class="downloads">
+          <button v-if="summary.networks?.length" class="button small" type="button" :disabled="!!state.busy || !Number.isFinite(result.best.objective)" title="Download the fitted network weights as HDF5" @click="downloadWeights">
+            <Icon name="download" />Weights
+          </button>
+          <button class="button small" type="button" @click="download"><Icon name="download" />JSON</button>
+        </div>
       </div>
       <div class="card-body">
         <dl class="metrics">
@@ -411,6 +421,13 @@ function download() {
 </template>
 
 <style scoped>
+.downloads {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
 .results {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

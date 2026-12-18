@@ -1,0 +1,4 @@
+petabEntityId	modelEntityId
+concentration	rate.inputs[0][0]
+prediction	rate.outputs[0][0]
+weights	rate.parameters

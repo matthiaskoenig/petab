@@ -138,6 +138,12 @@ const unfolded = ref(false);
 const folded = computed(() => long.value && !unfolded.value && words.value.length === 0);
 
 const summary = computed(() => problem.value.summary);
+const networkUse = {
+  rhs: "Model dynamics",
+  observable: "Observables",
+  pre_initialization: "Pre-initialization",
+  "rhs+observable": "Model dynamics and observables",
+};
 
 // Conversion changes the language in the engine's YAML. Identify each original
 // model by its location so a problem can have both formats.
@@ -280,6 +286,16 @@ const notes = computed(() => {
           <ul class="sizes">
             <li v-for="[label, value] in modelSize" :key="label"><b>{{ value.toLocaleString("en") }}</b> {{ label }}</li>
           </ul>
+          <section v-for="network in summary.networks" :key="network.id" class="network">
+            <h2 class="section">SciML network <code>{{ network.id }}</code></h2>
+            <dl class="meta">
+              <div><dt>Used in</dt><dd>{{ networkUse[network.pattern] ?? network.pattern }}</dd></div>
+              <div><dt>Inputs</dt><dd><code>{{ network.inputs.join(", ") }}</code></dd></div>
+              <div><dt>Layers</dt><dd>{{ network.layers.join(" → ") }}</dd></div>
+              <div><dt>Outputs</dt><dd><code>{{ network.outputs.join(", ") }}</code></dd></div>
+              <div><dt>Params</dt><dd>{{ network.estimated.toLocaleString("en") }} of {{ network.parameters.toLocaleString("en") }} estimated</dd></div>
+            </dl>
+          </section>
           <dl class="meta">
             <div>
               <dt>Format</dt>
@@ -572,6 +588,20 @@ const notes = computed(() => {
   align-items: baseline;
   gap: 0.5rem;
   min-width: 0;
+}
+
+.network {
+  min-width: 0;
+}
+
+.network h2 {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+.network h2 code {
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .model-ids {

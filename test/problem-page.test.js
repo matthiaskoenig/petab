@@ -61,6 +61,21 @@ describe("the page of a problem", () => {
     app.unmount();
   });
 
+  it("shows each SciML network with its role, architecture and estimated parameters", async () => {
+    const { element, app } = await mount(async (store) => {
+      const opened = await store.openExample(BOEHM);
+      store.state.problem.summary.networks = [
+        { id: "net1", pattern: "rhs", inputs: ["x", "y"], layers: ["Dense", "Tanh"], outputs: ["rate"], estimated: 5, parameters: 6 },
+        { id: "net2", pattern: "observable", inputs: ["rate"], layers: ["Dense"], outputs: ["signal"], estimated: 0, parameters: 2 },
+      ];
+      return opened;
+    });
+    const networks = element.querySelectorAll(".network");
+    expect(networks[0].textContent).toMatch(/net1.*Model dynamics.*x, y.*Dense → Tanh.*rate.*5 of 6 estimated/);
+    expect(networks[1].textContent).toMatch(/net2.*Observables.*signal.*0 of 2 estimated/);
+    app.unmount();
+  });
+
   it("filters the overview and the tables by a search, and restores them when it is cleared", async () => {
     vi.useFakeTimers();
     const { element, app } = await mount();

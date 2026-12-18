@@ -176,7 +176,7 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
           <button class="button" type="button" :disabled="busy" @click="folderInput.click()"><Icon name="folder" />Folder</button>
         </div>
         <p class="hint">CellML models are converted to SBML in your browser. Nothing is uploaded.</p>
-        <input ref="filesInput" class="sr-only" type="file" name="files" multiple accept=".yaml,.yml,.tsv,.xml,.sbml,.cellml,.zip,.md" tabindex="-1"
+        <input ref="filesInput" class="sr-only" type="file" name="files" multiple accept=".yaml,.yml,.tsv,.xml,.sbml,.cellml,.hdf5,.h5,.zip,.md" tabindex="-1"
           aria-label="Files or zip of a PEtab problem" @change="choose" />
         <input ref="folderInput" class="sr-only" type="file" name="folder" webkitdirectory tabindex="-1" aria-label="Folder of a PEtab problem"
           @change="choose" />
@@ -198,7 +198,7 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
 
         <div>
           <h3 id="examples-title">Or an example</h3>
-          <p class="hint">Compare Boehm in SBML and CellML, or try another example.</p>
+          <p class="hint">Compare SBML and CellML, or fit a SciML network.</p>
           <ul class="examples" aria-labelledby="examples-title">
             <li v-for="example in EXAMPLES" :key="example.id">
               <a class="example" :class="{ current: state.problem?.example?.id === example.id }" :href="`?example=${example.id}`"

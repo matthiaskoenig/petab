@@ -22,6 +22,17 @@
     "license": "BSD-3-Clause"
   },
   {
+    "id": "sciml_decay",
+    "title": "SciML, learning a decay rate",
+    "citation": "Synthetic data",
+    "note": "Fit the weight and bias of a neural network that controls substrate degradation in an SBML model.",
+    "measurements": 16,
+    "format": "SBML",
+    "yaml": "problem.yaml",
+    "reference": { "kind": "nominal", "llh": -29.4341 },
+    "license": "MIT"
+  },
+  {
     "id": "Perelson_Science1996",
     "title": "Perelson 1996, HIV decay",
     "citation": "Perelson et al., Science 271 (1996) 1582",

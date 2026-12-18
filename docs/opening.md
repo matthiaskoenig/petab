@@ -10,6 +10,14 @@ Drop a PEtab v2 problem on the page or choose **Files or zip** or **Folder**. In
 
 If the upload contains several YAML files, the dashboard opens `problem.yaml`. Convert PEtab v1 problems to v2 first with `petab.v2.petab1to2` from the Python package `petab`.
 
+## PEtab SciML
+
+Try [Learning a decay rate](https://petab.de/?example=sciml_decay) to see how a network controls an SBML reaction. Select **Fit** and run the fit to estimate the weight and bias from 16 synthetic measurements.
+
+Include the network YAML, hybridization and mapping tables, and all HDF5 weight and input files. When the main YAML has a different name from `problem.yaml`, the dashboard looks for a unique YAML with a top-level `format_version`. A folder or ZIP works best when files are in different directories.
+
+The browser runs small networks locally and fits them using finite differences. The dashboard supports one SBML model and SciML 0.1.0 networks with dense layers, ReLU, tanh, concatenation, simple Conv2d and flatten. See [SciML networks](exploring.md#sciml-networks) for the network summary and [fitting](fitting.md) to export the weights.
+
 ## Model formats
 
 | Model | File | `language` in `model_files` |
@@ -44,7 +52,7 @@ The host has to permit reads from another site (CORS), which GitHub does and not
 
 ## An example or a benchmark problem
 
-Below come the five [examples](examples.md) of the dashboard, which ship with the page, and the problems of the [PEtab benchmark collection](benchmark.md), which are downloaded when opened.
+Below come the six [examples](examples.md) of the dashboard, which ship with the page, and the problems of the [PEtab benchmark collection](benchmark.md), which are downloaded when opened.
 
 ## Links to a problem
 

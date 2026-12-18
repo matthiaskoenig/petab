@@ -28,6 +28,8 @@ To reproduce this [Boehm fit](https://petab.de/?example=Boehm_JProteomeRes2014),
 
 A plot expands to the full window (++escape++ closes it) and downloads as SVG and PNG. The plots take the noise of every observable from its observable table, so the residuals and the cost of a log-normal or log-laplace noise are the ones of the logarithms, which its sigma weights. **JSON** downloads the whole result.
 
+For a SciML problem, **Weights** downloads an HDF5 containing the fitted and frozen network parameters at the best point. In a copy of the problem, replace the weight files in `extensions.sciml.array_files` with that file. Keep the input arrays, use `array` for network nominal values, and update the estimated model parameters in the TSV separately.
+
 **Fit statistics** gives R², RMSE, MAE and signed bias on each observable's original scale, geometric mean fold error (GMFE), average fold error (AFE), and the fraction within twofold among positive pairs. Error-model diagnostics give the mean, sample SD and RMS of standardized residuals, their squared sum, and coverage of the fitted distribution's central 95% prediction interval. Counts show how many measurements contributed. The likelihood criteria AIC, AICc and BIC count every estimated parameter, including noise parameters; they are unavailable for an incomplete evaluation. Reduced χ² is shown for normal and log-normal noise with positive degrees of freedom.
 
 In this run all 48 measurements contributed to the likelihood. The per-observable rows let you compare prediction errors across the three observables.

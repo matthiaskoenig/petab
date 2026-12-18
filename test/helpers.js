@@ -55,13 +55,13 @@ export function exampleTables(id) {
   return tables;
 }
 
-/** The files of an example by their names, as text. */
+/** The files of an example by their names, preserving binary weights. */
 export function exampleFiles(id) {
   const dir = path.join(EXAMPLES, id);
   return Object.fromEntries(
     readdirSync(dir)
       .filter((name) => PETAB_FILE.test(name))
-      .map((name) => [name, readFileSync(path.join(dir, name), "utf8")]),
+      .map((name) => [name, /\.h(df)?5$/i.test(name) ? new Uint8Array(readFileSync(path.join(dir, name))) : readFileSync(path.join(dir, name), "utf8")]),
   );
 }
 

@@ -1,4 +1,4 @@
-// An upload as the files of a PEtab problem: files, a folder or a zip become the texts of the
+// An upload as the files of a PEtab problem: files, a folder or a zip become the contents of the
 // problem by the names its YAML gives them, the names relative to the folder of the YAML.
 //
 // What the files say is the engine's to check: a file the YAML names and the upload lacks, and
@@ -7,7 +7,8 @@
 import { strToU8, unzipSync, zipSync } from "fflate";
 
 /** The files of a PEtab problem: its YAML, its tables and its models. */
-export const PETAB_FILE = /\.(ya?ml|tsv|xml|sbml|cellml)$/i;
+export const PETAB_FILE = /\.(ya?ml|tsv|xml|sbml|cellml|hdf5|h5)$/i;
+const HDF5 = /\.(hdf5|h5)$/i;
 
 /** The documents beside a problem, which the engine never reads. */
 const README = /(^|\/)readme\.md$/i;
@@ -46,7 +47,7 @@ function folder(path) {
  * The files of a problem from the entries of an upload.
  *
  * @param {{path: string, data: string|Uint8Array}[]} entries the files with their paths
- * @returns {{files: Record<string, string>, yaml: string, readme: string|null, license: string|null}} the texts of the
+ * @returns {{files: Record<string, string|Uint8Array>, yaml: string, readme: string|null, license: string|null}} the contents of the
  *   files of PEtab by their names relative to the YAML, the name of the YAML and any README and license beside it
  * @throws {UploadError} for an upload without a file of PEtab, without a YAML, or with
  *   several YAML files of which none is `problem.yaml`
@@ -69,6 +70,11 @@ export function problemFiles(entries) {
       .filter((path) => /(^|\/)problem\.ya?ml$/i.test(path))
       .sort((a, b) => a.split("/").length - b.split("/").length);
     if (named.length === 0) {
+      // A SciML problem can be named freely alongside its network YAMLs.
+      const problems = kept.filter(({ path, data }) => /\.ya?ml$/i.test(path) && /^format_version\s*:/m.test(textOf(path, data)));
+      if (problems.length === 1) named.push(problems[0].path);
+    }
+    if (named.length === 0) {
       throw new UploadError(
         `The upload has ${yamls.length} YAML files and none is problem.yaml: ${yamls.sort().join(", ")}.`,
       );
@@ -76,10 +82,17 @@ export function problemFiles(entries) {
     yaml = named[0];
   }
   const base = folder(yaml);
+  // Folders may contain unrelated HDF5 results. Only send arrays named by the problem.
+  const paths = new Set(namedFiles(textOf(yaml, kept.find(({ path }) => path === yaml).data)));
   const files = {};
   for (const { path, data } of kept) {
     if (!path.startsWith(base)) continue;
-    files[path.slice(base.length)] = textOf(path, data);
+    const name = path.slice(base.length);
+    if (HDF5.test(name)) {
+      if (paths.has(name)) files[name] = data;
+    } else {
+      files[name] = textOf(path, data);
+    }
   }
   function documentText(pattern) {
     const entry = all.find(({ path }) => pattern.test(path) && folder(path) === base);
@@ -102,11 +115,17 @@ export function problemZip({ files, yaml, summary, readme, license }) {
     }
   }
 
+  const sciml = summary.tables.yaml.extensions?.sciml;
+  if (sciml) {
+    for (const { location } of Object.values(sciml.neural_networks ?? {})) paths.add(location);
+    for (const path of [...(sciml.array_files ?? []), ...(sciml.hybridization_files ?? [])]) paths.add(path);
+  }
+
   const archive = Object.create(null);
   for (const path of paths) {
     if (!Object.hasOwn(files, path)) throw new Error(`Missing problem file: ${path}`);
     if (/^[A-Za-z]:|^\/|\\|(^|\/)\.\.(\/|$)/.test(path)) throw new Error(`Invalid archive path: ${path}`);
-    archive[path] = strToU8(files[path]);
+    archive[path] = typeof files[path] === "string" ? strToU8(files[path]) : files[path];
   }
   if (readme != null) archive["README.md"] = strToU8(readme);
   if (license != null) archive.LICENSE = strToU8(license);
@@ -146,7 +165,7 @@ export async function readUpload(chosen) {
     if (/\.zip$/i.test(file.name)) {
       entries.push(...unzip(new Uint8Array(await file.arrayBuffer())));
     } else if (PETAB_FILE.test(file.name) || README.test(file.name) || LICENSE.test(file.name)) {
-      entries.push({ path, data: await file.text() });
+      entries.push({ path, data: HDF5.test(path) ? new Uint8Array(await file.arrayBuffer()) : await file.text() });
     }
   }
   return entries;
@@ -166,8 +185,8 @@ export function rawUrl(url) {
 }
 
 /**
- * The files a YAML of PEtab names, its tables and its models, as it writes them: every value
- * which ends in `.tsv`, `.xml`, `.sbml` or `.cellml`, in a list, after a key or as a `location`.
+ * The files a YAML of PEtab names, its tables, models, SciML networks and arrays,
+ * in a list, after a key or as a `location`.
  *
  * @param {string} yaml the text of the YAML
  * @returns {string[]} the names, each once, in their order
@@ -176,7 +195,7 @@ export function namedFiles(yaml) {
   const names = [];
   for (const line of yaml.split(/\r?\n/)) {
     const content = line.replace(/(^|\s)#.*$/, "");
-    for (const [, quoted, bare] of content.matchAll(/["']([^"']+\.(?:tsv|xml|sbml|cellml))["']|([^\s"'[\]{},]+\.(?:tsv|xml|sbml|cellml))(?=[\s,\]}]|$)/gi)) {
+    for (const [, quoted, bare] of content.matchAll(/["']([^"']+\.(?:tsv|xml|sbml|cellml|ya?ml|hdf5|h5))["']|([^\s"'[\]{},]+\.(?:tsv|xml|sbml|cellml|ya?ml|hdf5|h5))(?=[\s,\]}]|$)/gi)) {
       const name = quoted ?? bare;
       if (!names.includes(name)) names.push(name);
     }

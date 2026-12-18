@@ -69,7 +69,7 @@ export class Engine {
   /**
    * Opens a problem: `{ summary, workers, fallback }`.
    *
-   * @param {{files: Record<string, string>, yaml: string, workers?: number, options?: object}} problem
+   * @param {{files: Record<string, string|Uint8Array>, yaml: string, workers?: number, options?: object}} problem
    * @param {{onStage?: (text: string) => void}} [handlers]
    */
   open({ files, yaml, workers, options }, handlers = {}) {
@@ -93,6 +93,11 @@ export class Engine {
    */
   fit(options, handlers = {}) {
     return this.request({ kind: "fit", options }, handlers);
+  }
+
+  /** Export weights on demand, separate from the JSON fit result. */
+  networkArrays(x) {
+    return this.request({ kind: "weights", x }, {});
   }
 
   /**

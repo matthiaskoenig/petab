@@ -1,0 +1,11 @@
+nn_model_id: rate
+inputs: [{input_id: concentration}]
+layers:
+  - layer_id: readout
+    layer_type: Linear
+    args: {in_features: 1, out_features: 1, bias: true}
+forward:
+  - {name: concentration, op: placeholder, target: concentration, args: []}
+  - {name: saturation, op: call_function, target: tanh, args: [concentration]}
+  - {name: prediction, op: call_module, target: readout, args: [saturation]}
+  - {name: output, op: output, target: output, args: [prediction]}

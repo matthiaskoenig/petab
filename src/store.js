@@ -399,6 +399,26 @@ export function createStore({ engine, cores = 4, fetch: download = (...args) => 
     }
   }
 
+  /** Ask the worker for a single HDF5 with all networks at the best point. */
+  async function networkArrays() {
+    if (state.busy || !state.result || !state.problem?.summary.networks?.length) return null;
+    if (state.problem.openedWith === null && !(await open(state.problem, { again: true, as: state.problem.openedAs, hold: true }))) {
+      return null;
+    }
+    state.busy = "exporting";
+    state.error = null;
+    try {
+      return await engine.networkArrays(state.result.best.x);
+    } catch (error) {
+      if (error.lost) state.problem.openedWith = null;
+      state.error = { title: "Network weights could not be exported", message: error.message };
+      return null;
+    } finally {
+      state.busy = null;
+      state.stage = "";
+    }
+  }
+
   /**
    * Runs an analysis on the engine as `busy`: the entry of `state.analyses` is made running,
    * then done with the value, stopped by a cancel, or failed with the refusal of the engine.
@@ -503,5 +523,5 @@ export function createStore({ engine, cores = 4, fetch: download = (...args) => 
     state.error = null;
   }
 
-  return { state, point, openExample, openBenchmark, openUpload, openUrl, openLinked, fit, fisher, profile, sensitivity, cancel, dismissError, takeSteps };
+  return { state, point, openExample, openBenchmark, openUpload, openUrl, openLinked, fit, networkArrays, fisher, profile, sensitivity, cancel, dismissError, takeSteps };
 }

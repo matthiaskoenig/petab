@@ -79,12 +79,12 @@ const mounted = [];
 /** The state of the view mounted last. */
 let current = null;
 
-async function mount(result) {
+async function mount(result, networkArrays) {
   const state = reactive({ view: "results", problem: { title: "Perelson 1996", summary: markRaw(summary), example: null }, settings: {}, result: markRaw(result) });
   current = state;
   const element = document.createElement("div");
   document.body.append(element);
-  const app = createApp({ provide: { store: { state } }, render: () => h(ResultsView) });
+  const app = createApp({ provide: { store: { state, networkArrays } }, render: () => h(ResultsView) });
   app.mount(element);
   mounted.push(app);
   // the renderer loads, the figures are built
@@ -222,6 +222,24 @@ describe("the fit report of the results view", () => {
       const svg = await caught.blobs[0].text();
       expect(svg).toMatch(/^<svg/);
       expect(svg).toContain("Waterfall");
+    } finally {
+      restore();
+    }
+  });
+
+  it("downloads binary weights separately for a hybrid fit", async () => {
+    const bytes = Uint8Array.of(137, 72, 68, 70, 0, 255);
+    const element = await mount(resultOf([run(0, 12)]), async () => bytes);
+    const button = () => [...element.querySelectorAll("button")].find((b) => b.textContent.trim() === "Weights");
+    expect(button()).toBeUndefined();
+    current.problem.summary = { ...summary, networks: [{ id: "net" }] };
+    await nextTick();
+    const { caught, restore } = downloads();
+    try {
+      button().click();
+      await nextTick();
+      expect(caught.names).toEqual(["Perelson_1996-weights.hdf5"]);
+      expect(new Uint8Array(await caught.blobs[0].arrayBuffer())).toEqual(bytes);
     } finally {
       restore();
     }

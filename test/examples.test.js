@@ -31,6 +31,8 @@ describe("the examples", () => {
     const files = await exampleFiles("Perelson_Science1996");
     expect(Object.keys(files).sort()).toEqual(["measurements.tsv", "model.xml", "observables.tsv", "parameters.tsv", "problem.yaml"]);
     expect(files["problem.yaml"]).toMatch(/^format_version: 2/);
+    const hybrid = await exampleFiles("sciml_decay");
+    expect(hybrid["weights.hdf5"]).toEqual(new Uint8Array(readFileSync(path.join(DIR, "sciml_decay", "weights.hdf5"))));
     await expect(exampleFiles("nope")).rejects.toThrow(/no example nope/);
   });
 });

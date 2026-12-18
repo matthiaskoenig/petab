@@ -10,6 +10,10 @@ The overview is the README of the problem (or the description of the benchmark c
 
 [![Boehm with its SBML model and source on the left, measurements on the right, and Download PEtab problem beside Fit.](images/screenshots/problem.png){ .screenshot loading="lazy" }](images/screenshots/problem.png)
 
+## SciML networks
+
+For a hybrid problem, the overview shows each network's inputs, layers, outputs and estimated parameter count. **Used in** identifies whether the network sets initial values, contributes to rate equations or predicts observations. The downloaded ZIP retains the original HDF5 files, including after a fit.
+
 ## The tables
 
 The tables (measurements, observables, parameters, experiments, conditions, mappings and the ids of the model, whichever the problem has) are tabs with their row counts beside the overview, sortable by every column.

@@ -6,7 +6,9 @@ The dashboard opens a PEtab v2 problem in the page, links its tables to each oth
 
 The dashboard supports **SBML** and **CellML** models. It opens SBML directly and converts self-contained CellML models to SBML in the browser with [sbml2cellml](https://github.com/matthiaskoenig/sbml2cellml) before fitting and analysis. See [model formats](docs/opening.md#model-formats) or compare Boehm 2014 in [SBML](https://petab.de/?example=Boehm_JProteomeRes2014) and [CellML](https://petab.de/?example=Boehm_JProteomeRes2014_CellML).
 
-Open your own problem (files, a folder, a zip or a link), one of five examples, or a problem of the [PEtab benchmark collection](https://github.com/PEtab-dev/petab-benchmark-problems).
+You can also fit small neural networks coupled to an SBML model using [PEtab SciML](docs/opening.md#petab-sciml). Try [learning a decay rate](https://petab.de/?example=sciml_decay) and download the fitted weights as HDF5.
+
+Open your own problem (files, a folder, a zip or a link), one of six examples, or a problem of the [PEtab benchmark collection](https://github.com/PEtab-dev/petab-benchmark-problems).
 
 **Documentation: <https://petab.de/docs/>** (built from [`docs/`](docs/) by Zensical).
 

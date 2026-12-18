@@ -115,7 +115,12 @@ const profile = ({ x, minimum, options }) =>
 const sensitivity = ({ options }) =>
   cancellable("points", ({ signal }) => session.sensitivity({ options, signal, onProgress: (progress) => post("progress", { progress }) }));
 
-const HANDLERS = { open, fit, fisher, profile, sensitivity };
+function weights({ x }) {
+  const result = session.problem.networkArrays(x);
+  self.postMessage({ kind: "done", result }, [result.buffer]);
+}
+
+const HANDLERS = { open, fit, fisher, profile, sensitivity, weights };
 
 self.onmessage = async ({ data }) => {
   try {

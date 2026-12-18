@@ -47,6 +47,26 @@ describe("the store", () => {
     expect([...problem.noise.keys()]).toEqual(["log10_sd_pSTAT5A_rel", "log10_sd_pSTAT5B_rel", "log10_sd_rSTAT5A_rel"]);
   });
 
+  it("exports the best point only on request and recovers from export errors", async () => {
+    const engine = fakeEngine();
+    const store = createStore({ engine });
+    await store.openExample(BOEHM);
+    const x = [0.2, 0.5];
+    store.state.result = { best: { x } };
+    expect(await store.networkArrays()).toBeNull();
+    store.state.problem.summary = { ...store.state.problem.summary, networks: [{ id: "net" }] };
+    engine.networkArrays = async () => { throw new Error("invalid weights"); };
+    expect(await store.networkArrays()).toBeNull();
+    expect(store.state.error.message).toBe("invalid weights");
+    expect(store.state.busy).toBeNull();
+    engine.networkArrays = async (point) => {
+      expect(point).toEqual(x);
+      return Uint8Array.of(0, 255);
+    };
+    expect(await store.networkArrays()).toEqual(Uint8Array.of(0, 255));
+    expect(store.state.error).toBeNull();
+  });
+
   it("follows the steps of a fit and keeps the runs of its result", async () => {
     const steps = [
       { start: 0, step: 1, simulations: 2, seconds: 0.1, iteration: 0, cost: 50, objective: 40, done: false },
