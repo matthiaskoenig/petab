@@ -5,7 +5,7 @@ site_url = "https://petab.de/docs/"
 site_description = "Explore and fit PEtab problems in your browser: the documentation of the dashboard."
 site_author = "Matthias König"
 
-copyright = "Copyright &copy; 2026 Matthias König"
+copyright = "Copyright &copy; 2018 - 2026 Matthias König"
 
 repo_url = "https://github.com/matthiaskoenig/petab"
 repo_name = "matthiaskoenig/petab"

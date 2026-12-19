@@ -51,7 +51,7 @@ describe("the documentation", () => {
       expect(commit).toBeNull();
     }
     expect(text).toContain("Documentation · GitHub (MIT)");
-    expect(text).toMatch(/built with sbmlsim-core \d+\.\d+\.\d+ · sbml2cellml \d+\.\d+\.\d+ © 2026 Matthias König · livermetabolism\.com/);
+    expect(text).toMatch(/built with sbmlsim-core \d+\.\d+\.\d+ · sbml2cellml \d+\.\d+\.\d+ © 2018 - 2026 Matthias König · livermetabolism\.com/);
     const converter = element.querySelector("a[href*='sbml2cellml/releases/tag/']");
     expect(converter.textContent).toBe(__SBML2CELLML_VERSION__);
     expect(converter.href).toBe(`https://github.com/matthiaskoenig/sbml2cellml/releases/tag/${__SBML2CELLML_VERSION__}`);

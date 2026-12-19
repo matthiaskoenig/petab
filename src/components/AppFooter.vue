@@ -57,7 +57,7 @@ onBeforeUnmount(() => {
           <span class="wide-only">built with </span><a :href="DOCS_URL" target="_blank" rel="noopener">sbmlsim-core</a> <a :href="coreRelease" target="_blank" rel="noopener">{{ coreVersion }}</a> ·
           <a :href="CONVERTER_URL" target="_blank" rel="noopener">sbml2cellml</a> <a :href="converterRelease" target="_blank" rel="noopener">{{ converterVersion }}</a>
         </span> <span class="nowrap">
-          &copy; 2026 Matthias König · <a :href="LAB_URL" target="_blank" rel="noopener">livermetabolism.com</a>
+          &copy; 2018 - 2026 Matthias König · <a :href="LAB_URL" target="_blank" rel="noopener">livermetabolism.com</a>
         </span>
       </span>
     </div>

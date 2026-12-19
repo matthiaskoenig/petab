@@ -27,4 +27,4 @@ The guides use screenshots from the dashboard. Select any screenshot to see it a
 - [PEtab SciML standard](https://petab-sciml.readthedocs.io/latest/)
 - The engine: [sbmlsim-core](https://github.com/matthiaskoenig/sbmlsim-core) and its [documentation](https://matthiaskoenig.github.io/sbmlsim-core/)
 
-&copy; 2026 Matthias König, [livermetabolism.com](https://livermetabolism.com)
+&copy; 2018 - 2026 Matthias König, [livermetabolism.com](https://livermetabolism.com)
