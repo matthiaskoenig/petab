@@ -293,7 +293,10 @@ async function main() {
     }
     step("the footer identifies the dashboard version, build commit, engine and converter");
     await until(DOCUMENTED, "the links to the documentation");
-    step("the header, the page which opens a problem and the footer link the documentation");
+    const headerLinks = await evaluate(`[...document.querySelectorAll("header.top .top-actions a")].map((a) => a.href)`);
+    const expected = [DOCUMENTATION_URL, "https://petab.readthedocs.io/en/latest/", "https://petab-sciml.readthedocs.io/latest/"];
+    if (headerLinks.join() !== expected.join()) throw new Error(`Unexpected header links: ${headerLinks}`);
+    step("the dashboard documentation precedes the PEtab and PEtab SciML standards in the header");
 
     await until(`document.querySelector(".intro").textContent.includes("SBML or CellML") && document.querySelector("input[name=files]").accept.includes(".cellml")`, "model formats");
     await until(`document.querySelector('[data-example=Boehm_JProteomeRes2014] img[alt=SBML]:last-child')?.naturalWidth
