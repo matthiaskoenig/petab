@@ -23,7 +23,8 @@ The guides use screenshots from the dashboard. Select any screenshot to see it a
 
 - The dashboard: <https://petab.de/>
 - Its source: [matthiaskoenig/petab](https://github.com/matthiaskoenig/petab) (MIT)
-- The PEtab standard: <https://petab.readthedocs.io/en/latest/>
+- [PEtab standard](https://petab.readthedocs.io/en/latest/)
+- [PEtab SciML standard](https://petab-sciml.readthedocs.io/latest/)
 - The engine: [sbmlsim-core](https://github.com/matthiaskoenig/sbmlsim-core) and its [documentation](https://matthiaskoenig.github.io/sbmlsim-core/)
 
 &copy; 2026 Matthias König, [livermetabolism.com](https://livermetabolism.com)

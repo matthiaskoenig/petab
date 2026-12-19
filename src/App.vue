@@ -14,7 +14,7 @@ import ProblemPage from "./components/ProblemPage.vue";
 import ResultsView from "./components/ResultsView.vue";
 import SciMLLogo from "./components/SciMLLogo.vue";
 import SensitivityView from "./components/SensitivityView.vue";
-import { DOCUMENTATION_URL, PETAB_URL } from "./docs.js";
+import { DOCUMENTATION_URL, PETAB_SCIML_URL, PETAB_URL } from "./docs.js";
 import { Engine } from "./engine.js";
 import { createStore, linkedProblem, problemLink, VIEWS } from "./store.js";
 
@@ -122,13 +122,17 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
           </span>
         </div>
         <div class="top-actions">
-          <a class="top-link" :href="PETAB_URL" target="_blank" rel="noopener" title="The PEtab standard (a new tab)"
-            aria-label="The PEtab standard" data-testid="petab-standard">
-            <Icon name="external" /><span class="hide-narrow">PEtab standard</span>
-          </a>
           <a class="top-link" :href="DOCUMENTATION_URL" target="_blank" rel="noopener" title="The documentation of the dashboard (a new tab)"
             aria-label="Documentation" data-testid="documentation">
             <Icon name="book" /><span class="hide-narrow">Documentation</span>
+          </a>
+          <a class="top-link standard" :href="PETAB_URL" target="_blank" rel="noopener" title="The PEtab standard (a new tab)"
+            aria-label="The PEtab standard" data-testid="petab-standard">
+            <Icon name="external" /><span>PEtab<span class="standard-suffix"> standard</span></span>
+          </a>
+          <a class="top-link standard" :href="PETAB_SCIML_URL" target="_blank" rel="noopener" title="The PEtab SciML standard (a new tab)"
+            aria-label="The PEtab SciML standard" data-testid="petab-sciml-standard">
+            <Icon name="external" /><span>PEtab SciML<span class="standard-suffix"> standard</span></span>
           </a>
           <a v-if="embedded" class="top-link" :href="`./${link}`" target="_blank" rel="noopener" title="Open in a new tab">
             <Icon name="external" /><span class="hide-narrow">New tab</span>
@@ -401,6 +405,15 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   padding-block: 3.5rem 4rem;
 }
 
+/* Keep the standards distinguishable when the full link labels no longer fit. */
+@media (max-width: 1000px) {
+  .standard .icon,
+  .standard-suffix,
+  .embedded .hide-narrow {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   .shell {
     /* whole pixels, on which the edges of the mark and of the cards fall */
@@ -442,8 +455,32 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
     padding-block: 2rem 2.5rem;
   }
 
+  .top-link {
+    padding-inline: 0.375rem;
+  }
+
   .hide-narrow {
     display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .top-inner {
+    column-gap: 0.5rem;
+  }
+
+  .brand img,
+  .sciml-guide img {
+    width: auto;
+    height: 24px;
+  }
+
+  .top-actions {
+    gap: 0;
+  }
+
+  .top-link {
+    font-size: 0.8125rem;
   }
 }
 </style>

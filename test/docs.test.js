@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 // The documentation of the dashboard, published under docs/ of its site, is linked from the pinned
-// footer, in a new tab; the header links it and the PEtab standard.
+// footer, in a new tab; the header links it and both standards.
 
 import { createApp, h, nextTick } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { version } from "../package.json";
 import AppFooter from "../src/components/AppFooter.vue";
-import { DOCUMENTATION_URL, PETAB_URL } from "../src/docs.js";
+import { DOCUMENTATION_URL, PETAB_SCIML_URL, PETAB_URL } from "../src/docs.js";
 
 // jsdom lays nothing out: the footer measures no height
 globalThis.ResizeObserver = class {
@@ -23,9 +23,10 @@ afterEach(() => {
 });
 
 describe("the documentation", () => {
-  it("is the documentation of the dashboard under docs/ of its site, beside the PEtab standard", () => {
+  it("uses the dashboard guide and the official PEtab and PEtab SciML sites", () => {
     expect(DOCUMENTATION_URL).toBe("https://petab.de/docs/");
     expect(PETAB_URL).toBe("https://petab.readthedocs.io/en/latest/");
+    expect(PETAB_SCIML_URL).toBe("https://petab-sciml.readthedocs.io/latest/");
   });
 
   it("is linked from the footer, in a new tab", async () => {
