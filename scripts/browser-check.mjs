@@ -528,7 +528,8 @@ async function main() {
     step("the error model of midazolam shows its kind and groups, and its residuals per error group");
 
     await click(`document.querySelector("header.top a.brand")`);
-    await until(`document.querySelector("[data-example=sciml_decay]")`, "the SciML example");
+    await until(`document.querySelector("[data-example=sciml_decay] .sciml-logo")?.naturalWidth > 0`, "the SciML example logo");
+    const darkLogo = await evaluate(`document.querySelector("[data-example=sciml_decay] .sciml-logo").src`);
     await click(`document.querySelector("[data-example=sciml_decay]")`);
     await until(
       `document.querySelector(".network h2 code")?.textContent === "rate" && document.querySelector(".network").textContent.includes("2 of 2") && document.documentElement.scrollWidth <= 390`,
@@ -537,6 +538,10 @@ async function main() {
     await page.send("Emulation.clearDeviceMetricsOverride");
     await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
     await until(`document.documentElement.dataset.theme === "light" && document.documentElement.scrollWidth <= innerWidth`, "the wide SciML overview in the light theme");
+    await until(
+      `document.querySelector(".sciml-guide img")?.naturalWidth > 0 && document.querySelector(".sciml-guide img").src !== ${JSON.stringify(darkLogo)}`,
+      "the light SciML logo in the problem overview",
+    );
     await fitFromTwoStarts();
     await click(button("See the results"));
     await until(`${button("Weights")}?.disabled === false`, "the fitted network weights");

@@ -17,3 +17,6 @@ The CellML project logo comes from https://www.cellml.org/
 
 The PEtab logo in the dashboard and documentation comes from
 https://github.com/PEtab-dev/PEtab/tree/main/doc/logo (CC0).
+
+The light and dark PEtab SciML logos in the dashboard and documentation come from
+https://github.com/PEtab-dev/petab_sciml/tree/main/doc/logo (CC0).

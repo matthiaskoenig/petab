@@ -70,6 +70,7 @@ describe("the page of a problem", () => {
       ];
       return opened;
     });
+    expect(element.querySelectorAll(".sciml-guide img[alt='PEtab SciML']")).toHaveLength(1);
     const networks = element.querySelectorAll(".network");
     expect(networks[0].textContent).toMatch(/net1.*Model dynamics.*x, y.*Dense → Tanh.*rate.*5 of 6 estimated/);
     expect(networks[1].textContent).toMatch(/net2.*Observables.*signal.*0 of 2 estimated/);
