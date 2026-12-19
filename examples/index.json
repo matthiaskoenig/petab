@@ -23,7 +23,8 @@
   },
   {
     "id": "sciml_decay",
-    "title": "SciML, learning a decay rate",
+    "title": "Learning a decay rate",
+    "sciml": true,
     "citation": "Synthetic data",
     "note": "Fit the weight and bias of a neural network that controls substrate degradation in an SBML model.",
     "measurements": 16,

@@ -10,6 +10,7 @@ import { highlight, matches, terms } from "../core/search.js";
 import { DOCUMENTATION_URL, PETAB_URL } from "../docs.js";
 import Icon from "./Icon.vue";
 import ModelFormat from "./ModelFormat.vue";
+import SciMLLogo from "./SciMLLogo.vue";
 
 const store = inject("store");
 const { state } = store;
@@ -203,7 +204,7 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
             <li v-for="example in EXAMPLES" :key="example.id">
               <a class="example" :class="{ current: state.problem?.example?.id === example.id }" :href="`?example=${example.id}`"
                 :title="`${example.citation}. ${example.note}`" :aria-disabled="busy" :data-example="example.id" @click="openExample($event, example.id)">
-                <span class="example-title">{{ example.title }}</span>
+                <span class="example-title"><SciMLLogo v-if="example.sciml" />{{ example.title }}</span>
                 <span v-if="pending === `example:${example.id}`" class="spinner small" aria-label="opening"></span>
                 <span v-else-if="state.problem?.example?.id === example.id" class="example-meta open"><Icon name="check" />open</span>
                 <span v-else class="example-meta">{{ example.measurements }} measurements</span>
@@ -474,6 +475,10 @@ h3 {
 }
 
 .example-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
   font-weight: 500;
   font-size: 0.9375rem;
 }

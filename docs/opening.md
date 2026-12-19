@@ -12,6 +12,9 @@ If the upload contains several YAML files, the dashboard opens `problem.yaml`. C
 
 ## PEtab SciML
 
+[![PEtab SciML](images/petab-sciml-light.png#only-light){ width="190" }](https://petab-sciml.readthedocs.io/latest/)
+[![PEtab SciML](images/petab-sciml-dark.png#only-dark){ width="190" }](https://petab-sciml.readthedocs.io/latest/)
+
 Try [Learning a decay rate](https://petab.de/?example=sciml_decay) to see how a network controls an SBML reaction. Select **Fit** and run the fit to estimate the weight and bias from 16 synthetic measurements.
 
 Include the network YAML, hybridization and mapping tables, and all HDF5 weight and input files. When the main YAML has a different name from `problem.yaml`, the dashboard looks for a unique YAML with a top-level `format_version`. A folder or ZIP works best when files are in different directories.
