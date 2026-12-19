@@ -10,7 +10,6 @@ import { highlight, matches, terms } from "../core/search.js";
 import { DOCUMENTATION_URL, PETAB_URL } from "../docs.js";
 import Icon from "./Icon.vue";
 import ModelFormat from "./ModelFormat.vue";
-import SciMLLogo from "./SciMLLogo.vue";
 
 const store = inject("store");
 const { state } = store;
@@ -199,12 +198,17 @@ const COMMIT_URL = `https://github.com/${COLLECTION.repository}/tree/${COLLECTIO
 
         <div>
           <h3 id="examples-title">Or an example</h3>
-          <p class="hint">Compare SBML and CellML, or fit a SciML network.</p>
+          <p class="hint">Each example lists the PEtab extensions it uses.</p>
           <ul class="examples" aria-labelledby="examples-title">
             <li v-for="example in EXAMPLES" :key="example.id">
               <a class="example" :class="{ current: state.problem?.example?.id === example.id }" :href="`?example=${example.id}`"
                 :title="`${example.citation}. ${example.note}`" :aria-disabled="busy" :data-example="example.id" @click="openExample($event, example.id)">
-                <span class="example-title"><SciMLLogo v-if="example.sciml" />{{ example.title }}</span>
+                <span>
+                  <span class="example-title">{{ example.title }}</span>
+                  <span v-if="example.extensions" class="example-extensions">
+                    <span v-for="(version, id) in example.extensions" :key="id">{{ id === "sciml" ? "PEtab SciML" : id }} {{ version }}</span>
+                  </span>
+                </span>
                 <span v-if="pending === `example:${example.id}`" class="spinner small" aria-label="opening"></span>
                 <span v-else-if="state.problem?.example?.id === example.id" class="example-meta open"><Icon name="check" />open</span>
                 <span v-else class="example-meta">{{ example.measurements }} measurements</span>
@@ -474,11 +478,16 @@ h3 {
   justify-self: center;
 }
 
-.example-title {
+.example-extensions {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
+  margin-top: 0.125rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.example-title {
   font-weight: 500;
   font-size: 0.9375rem;
 }

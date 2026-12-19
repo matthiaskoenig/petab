@@ -2,9 +2,19 @@
 
 Six problems ship with the page, so they open without a download. Their files, READMEs and licenses are in [`examples/`](https://github.com/matthiaskoenig/petab/tree/main/examples) of the repository.
 
+Under each title, the dashboard lists any extensions declared in the problem YAML and their versions.
+
+| Example | PEtab extensions |
+| --- | --- |
+| Boehm 2014 (SBML and CellML) | None |
+| Learning a decay rate | [PEtab SciML 0.1.0](opening.md#petab-sciml) |
+| Perelson 1996 | None |
+| Midazolam, estimated error model | sbmlsim 0.9.0 |
+| Hydrochlorothiazide, intravenous | sbmlsim 0.8.0 |
+
 The icon at the end of each row identifies the model format. The compact SB icon stands for SBML. The first two examples let you compare the same problem in SBML and CellML.
 
-[![Example list with the SBML or CellML logo after the measurement count.](images/screenshots/examples.png){ .screenshot loading="lazy" width="459" }](images/screenshots/examples.png)
+[![Examples with extension names, versions, measurement counts and model formats.](images/screenshots/examples.png){ .screenshot loading="lazy" width="459" }](images/screenshots/examples.png)
 
 ## Boehm 2014, STAT5 dimerization
 
