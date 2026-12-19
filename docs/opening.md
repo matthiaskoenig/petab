@@ -16,7 +16,9 @@ Try [Learning a decay rate](https://petab.de/?example=sciml_decay) to see how a 
 
 Include the network YAML, hybridization and mapping tables, and all HDF5 weight and input files. When the main YAML has a different name from `problem.yaml`, the dashboard looks for a unique YAML with a top-level `format_version`. A folder or ZIP works best when files are in different directories.
 
-The browser runs small networks locally and fits them using finite differences. The dashboard supports one SBML model and SciML 0.1.0 networks with dense layers, ReLU, tanh, concatenation, simple Conv2d and flatten. See [SciML networks](exploring.md#sciml-networks) for the network summary and [fitting](fitting.md) to export the weights.
+The browser runs small networks locally and fits them using finite differences. Use one SBML model and PEtab SciML 0.1.0. The [core support guide](https://matthiaskoenig.github.io/sbmlsim-core/petab_sciml/) lists supported layers, including inference-mode dropout, batch normalization with stored statistics and unpadded average pooling.
+
+Use a mapping such as `net.parameters[fc].weight[0,1]` to give an individual weight different bounds, freeze it or set a prior. The most specific row wins. A network prior applies independently to each estimated element that uses the row. See [SciML networks](exploring.md#sciml-networks) for the network summary and [fitting](fitting.md) to export the weights.
 
 ## Model formats
 
