@@ -1,6 +1,6 @@
 # Opening a problem
 
-Select the **PEtab** logo in the header to return to the page where you can open a problem.
+Select **PEtab** in the header to return to the start page. The **PEtab SciML** logo beside it opens the [SciML guide](#petab-sciml) in a new tab.
 
 ## Your problem
 

@@ -5,7 +5,7 @@ import { theme } from "../theme.js";
 </script>
 
 <template>
-  <img class="sciml-logo" :src="theme === 'dark' ? dark : light" alt="PEtab SciML" width="98" height="36" />
+  <img class="sciml-logo" :src="theme === 'dark' ? dark : light" alt="PEtab SciML" width="87" height="32" />
 </template>
 
 <style scoped>

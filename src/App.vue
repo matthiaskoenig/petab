@@ -12,6 +12,7 @@ import IdentifiabilityView from "./components/IdentifiabilityView.vue";
 import LandingView from "./components/LandingView.vue";
 import ProblemPage from "./components/ProblemPage.vue";
 import ResultsView from "./components/ResultsView.vue";
+import SciMLLogo from "./components/SciMLLogo.vue";
 import SensitivityView from "./components/SensitivityView.vue";
 import { DOCUMENTATION_URL, PETAB_URL } from "./docs.js";
 import { Engine } from "./engine.js";
@@ -107,6 +108,10 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
       <div class="top-inner">
         <a class="brand" href="./" aria-label="PEtab landing page">
           <img class="petab-logo" :src="petabLogo" alt="PEtab" width="102" height="32" />
+        </a>
+        <a class="sciml-guide" :href="`${DOCUMENTATION_URL}opening/#petab-sciml`" target="_blank" rel="noopener noreferrer"
+          title="PEtab SciML guide (a new tab)" aria-label="PEtab SciML guide">
+          <SciMLLogo />
         </a>
         <!-- the open problem as context on the other views; the page of the problem has its title
              and its counts itself -->
@@ -211,7 +216,8 @@ onBeforeUnmount(() => document.removeEventListener("fullscreenchange", onFullscr
   padding: 12px var(--page-pad);
 }
 
-.brand {
+.brand,
+.sciml-guide {
   flex: none;
 }
 

@@ -1,6 +1,7 @@
 # PEtab in your browser
 
-[![PEtab](images/PEtab.png){ .petab-logo width="210" }](https://petab.readthedocs.io/en/latest/)
+[![PEtab](images/PEtab.png){ .petab-logo width="134" }](https://petab.readthedocs.io/en/latest/)
+[![PEtab SciML](images/petab-sciml-light.png#only-light){ .sciml-logo width="114" }![PEtab SciML](images/petab-sciml-dark.png#only-dark){ .sciml-logo width="114" }](opening.md#petab-sciml)
 [Open the dashboard](https://petab.de/){ .md-button .md-button--primary }
 
 The dashboard opens a [PEtab](https://petab.readthedocs.io/en/latest/) v2 problem in the page, links its tables to each other, fits it and analyses the identifiability and the sensitivity of its parameters. Everything runs in your browser: your own problem never leaves your machine.

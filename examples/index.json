@@ -24,7 +24,7 @@
   {
     "id": "sciml_decay",
     "title": "Learning a decay rate",
-    "sciml": true,
+    "extensions": { "sciml": "0.1.0" },
     "citation": "Synthetic data",
     "note": "Fit the weight and bias of a neural network that controls substrate degradation in an SBML model.",
     "measurements": 16,
@@ -46,6 +46,7 @@
   },
   {
     "id": "midazolam_error_model",
+    "extensions": { "sbmlsim": "0.9.0" },
     "title": "Midazolam, estimated error model",
     "citation": "2 studies of pkdb_models, exported by sbmlsim with an error model",
     "note": "Log-normal noise with an SD estimated per group of observables beside five parameters of the model: the noise parameters sigma_s of midazolam and 1-hydroxymidazolam in plasma, 100 measurements.",
@@ -57,6 +58,7 @@
   },
   {
     "id": "hctz_iv",
+    "extensions": { "sbmlsim": "0.8.0" },
     "title": "Hydrochlorothiazide, intravenous",
     "citation": "Beermann et al. 1976, fitted in sbmlsim",
     "note": "A whole-body pharmacokinetic model of 228 kB compiled in the browser, with three parameters over decades.",

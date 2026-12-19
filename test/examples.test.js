@@ -4,6 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 
 import { EXAMPLES, exampleFiles } from "../src/core/examples.js";
 import { EXAMPLES as DIR } from "./helpers.js";
@@ -17,6 +18,14 @@ describe("the examples", () => {
       expect(existsSync(path.join(DIR, id, yaml))).toBe(true);
       expect(existsSync(path.join(DIR, id, "README.md"))).toBe(true);
       expect(readdirSync(path.join(DIR, id)).some((name) => /^LICENSE/.test(name))).toBe(true);
+    }
+  });
+
+  it("list the extensions and versions declared in each problem", () => {
+    for (const { id, yaml, extensions } of EXAMPLES) {
+      const problem = parse(readFileSync(path.join(DIR, id, yaml), "utf8"));
+      const declared = Object.entries(problem.extensions ?? {}).map(([key, spec]) => [key, spec.version]);
+      expect(extensions ?? {}, id).toEqual(Object.fromEntries(declared));
     }
   });
 

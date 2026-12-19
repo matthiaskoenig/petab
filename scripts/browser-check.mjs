@@ -528,8 +528,15 @@ async function main() {
     step("the error model of midazolam shows its kind and groups, and its residuals per error group");
 
     await click(`document.querySelector("header.top a.brand")`);
-    await until(`document.querySelector("[data-example=sciml_decay] .sciml-logo")?.naturalWidth > 0`, "the SciML example logo");
-    const darkLogo = await evaluate(`document.querySelector("[data-example=sciml_decay] .sciml-logo").src`);
+    await until(
+      `document.querySelector("header.top .brand + .sciml-guide img")?.naturalWidth > 0
+        && !document.querySelector("main .sciml-logo")
+        && document.querySelector("[data-example=sciml_decay] .example-extensions")?.textContent.includes("PEtab SciML")
+        && document.querySelector("[data-example=hctz_iv] .example-extensions")?.textContent.includes("sbmlsim")
+        && !document.querySelector("[data-example=Boehm_JProteomeRes2014] .example-extensions")`,
+      "the SciML header logo and extension names in the examples",
+    );
+    const darkLogo = await evaluate(`document.querySelector("header.top .sciml-logo").src`);
     await click(`document.querySelector("[data-example=sciml_decay]")`);
     await until(
       `document.querySelector(".network h2 code")?.textContent === "rate" && document.querySelector(".network").textContent.includes("2 of 2") && document.documentElement.scrollWidth <= 390`,
@@ -540,7 +547,7 @@ async function main() {
     await until(`document.documentElement.dataset.theme === "light" && document.documentElement.scrollWidth <= innerWidth`, "the wide SciML overview in the light theme");
     await until(
       `document.querySelector(".sciml-guide img")?.naturalWidth > 0 && document.querySelector(".sciml-guide img").src !== ${JSON.stringify(darkLogo)}`,
-      "the light SciML logo in the problem overview",
+      "the light SciML logo in the dashboard header",
     );
     await fitFromTwoStarts();
     await click(button("See the results"));

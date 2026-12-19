@@ -10,11 +10,9 @@ import { problemZip } from "../core/files.js";
 import { downloadBlob, fileName } from "../download.js";
 import { markdown, plainText } from "../core/markdown.js";
 import { debounce, highlight, matches, searchIndex, searchTables, terms } from "../core/search.js";
-import { DOCUMENTATION_URL } from "../docs.js";
 import Icon from "./Icon.vue";
 import MarkdownText from "./MarkdownText.vue";
 import ModelFormat from "./ModelFormat.vue";
-import SciMLLogo from "./SciMLLogo.vue";
 import ProblemTables from "./ProblemTables.vue";
 
 const store = inject("store");
@@ -288,10 +286,6 @@ const notes = computed(() => {
           <ul class="sizes">
             <li v-for="[label, value] in modelSize" :key="label"><b>{{ value.toLocaleString("en") }}</b> {{ label }}</li>
           </ul>
-          <a v-if="summary.networks?.length" class="sciml-guide" :href="`${DOCUMENTATION_URL}opening/#petab-sciml`"
-            target="_blank" rel="noopener noreferrer" aria-label="PEtab SciML guide">
-            <SciMLLogo />
-          </a>
           <section v-for="network in summary.networks" :key="network.id" class="network">
             <h2 class="section">SciML network <code>{{ network.id }}</code></h2>
             <dl class="meta">
@@ -594,11 +588,6 @@ const notes = computed(() => {
   align-items: baseline;
   gap: 0.5rem;
   min-width: 0;
-}
-
-.sciml-guide {
-  justify-self: start;
-  margin-top: 0.5rem;
 }
 
 .network {
