@@ -26,5 +26,6 @@ The guides use screenshots from the dashboard. Select any screenshot to see it a
 - [PEtab standard](https://petab.readthedocs.io/en/latest/)
 - [PEtab SciML standard](https://petab-sciml.readthedocs.io/latest/)
 - The engine: [sbmlsim-core](https://github.com/matthiaskoenig/sbmlsim-core) and its [documentation](https://matthiaskoenig.github.io/sbmlsim-core/)
+- The Levenberg-Marquardt of a fit: [basin](https://github.com/jolars/basin) [4.2.0](https://github.com/jolars/basin/releases/tag/v4.2.0), numerical optimization in Rust by Johan Larsson. Please cite [Larsson 2026](https://doi.org/10.48550/arXiv.2608.11279), *Basin: Efficient and extensible numerical optimization in Rust*, arXiv:2608.11279, when you fit with it.
 
 &copy; 2026 Matthias König, [livermetabolism.com](https://livermetabolism.com)

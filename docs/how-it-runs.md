@@ -6,7 +6,7 @@ For a [CellML model](opening.md#model-formats), the worker first loads the WebAs
 
 It runs the [JavaScript host of sbmlsim-core](https://matthiaskoenig.github.io/sbmlsim-core/javascript/), the npm package [`sbmlsim-core`](https://www.npmjs.com/package/sbmlsim-core):
 
-- `compiler.wasm` reads the problem and compiles its models,
+- `compiler.wasm` reads the problem, compiles its models and runs the optimizers of a fit, the Levenberg-Marquardt from [basin](https://github.com/jolars/basin) [4.2.0](https://github.com/jolars/basin/releases/tag/v4.2.0) ([Larsson 2026](https://doi.org/10.48550/arXiv.2608.11279)),
 - `engine.wasm` simulates them on a pool of workers,
 - `plot.wasm` draws every figure, a `figure/1` spec of the [fit plots](https://matthiaskoenig.github.io/sbmlsim-core/fitplots/).
 

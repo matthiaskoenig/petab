@@ -26,7 +26,7 @@ npm run check:browser   # the built site in headless Chrome
 uvx zensical serve      # the documentation at http://localhost:8000
 ```
 
-The dashboard uses the `sbmlsim-core` npm package and its WebAssembly modules for simulation, fitting and analysis. No Python simulator is required.
+The dashboard uses the `sbmlsim-core` npm package and its WebAssembly modules for simulation, fitting and analysis. No Python simulator is required. The Levenberg-Marquardt of a fit is the one of [basin](https://github.com/jolars/basin) [4.2.0](https://github.com/jolars/basin/releases/tag/v4.2.0) by Johan Larsson ([Larsson 2026](https://doi.org/10.48550/arXiv.2608.11279)), which sbmlsim-core compiles into its WebAssembly modules.
 
 To include the benchmark collection, run `uv run scripts/petab_benchmark.py download` and then `npm run benchmark`. The first command uses the official PEtab Python package to convert v1 files to v2 in the dashboard cache (`~/.cache/petab-dashboard/<commit>/`). The second copies the converted data into `public/benchmark/`.
 
