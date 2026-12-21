@@ -7,7 +7,7 @@
 | Setting | Meaning |
 | --- | --- |
 | Starts, Seed | how many starts, and the seed of the drawn ones |
-| Algorithm | the optimizer of the engine; **Advanced** shows every setting of the chosen one |
+| Algorithm | the optimizer of the engine: the trust region reflective, the differential evolution, or the Levenberg-Marquardt of [basin](https://github.com/jolars/basin) [4.2.0](https://github.com/jolars/basin/releases/tag/v4.2.0) ([Larsson 2026](https://doi.org/10.48550/arXiv.2608.11279)); **Advanced** shows every setting of the chosen one |
 | Max iterations, Time limit | when a start stops |
 | Relative tol., Absolute tol. | the tolerances of the integrator |
 | Workers | how many simulations run at once |
